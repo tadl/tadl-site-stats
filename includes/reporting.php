@@ -64,7 +64,7 @@ function refresh_widget_reports(): void {
 
 function report_periods( \DateTimeZone $timezone, ?\DateTimeImmutable $now = null ): array {
 	$today = $now ? $now->setTimezone( $timezone )->setTime( 0, 0 ) : new \DateTimeImmutable( 'today', $timezone );
-	$week  = $today->modify( '-' . ( (int) $today->format( 'N' ) - 1 ) . ' days' );
+	$week  = $today->modify( '-' . $today->format( 'w' ) . ' days' );
 	$month = $today->modify( 'first day of this month' );
 	$year  = $today->setDate( (int) $today->format( 'Y' ), 1, 1 );
 

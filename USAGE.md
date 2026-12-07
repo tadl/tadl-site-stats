@@ -6,7 +6,7 @@ Open **Dashboard → Site Stats**. Enter the first and last dates of your librar
 
 Use **Website visits** for a field that asks for visits or sessions. The Public Libraries Survey defines **Website Visits** as sessions. **Visitors** is GA4's total users over the entire selected period. **Page views** includes repeat views. When the form asks for a fiscal year, use its exact dates so the report matches the period being filed. [Public Libraries Survey definition](https://www.imls.gov/sites/default/files/2025-08/PLS-FY-2023-Data-Documentation-508.pdf#page=102) · [GA4 metric definitions](https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema)
 
-The **Last week**, **Last month**, and **Last year** shortcuts use the prior completed Monday–Sunday week, calendar month, and calendar year. The WordPress dashboard widget shows visits for all three. Open **Explore** for the visits chart, most-viewed pages, and traffic sources for the selected dates. Recent dates can change as Google processes data. A notice appears when a report is stale, sampled, or subject to privacy thresholds.
+The **Last week**, **Last month**, and **Last year** shortcuts use the prior completed Sunday–Saturday week, calendar month, and calendar year. The WordPress dashboard widget shows visits for all three. Open **Explore** for the visits chart, most-viewed pages, and traffic sources for the selected dates. Recent dates can change as Google processes data. A notice appears when a report is stale, sampled, or subject to privacy thresholds.
 
 ## Install and connect a property
 

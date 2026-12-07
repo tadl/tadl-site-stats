@@ -2,7 +2,7 @@
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.1.5
-Stable tag: 0.1.0
+Stable tag: 0.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,9 @@ time, top pages, and traffic sources from an existing GA4 property.
 For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/wp-site-stats.
 
 == Changelog ==
+
+= 0.1.1 =
+* Use the previous completed Sunday–Saturday week in reports and on the dashboard.
 
 = 0.1.0 =
 * Add GA4 reports, calendar periods, custom dates, and a dashboard widget.
