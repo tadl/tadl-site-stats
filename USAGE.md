@@ -10,6 +10,8 @@ The **Last week**, **Last month**, and **Last year** shortcuts use the prior com
 
 ## Install and connect a property
 
+Install and activate [WP Site Versions](https://wordpress.tools.tadl.org/plugins/wp-site-versions) before activating WP Site Stats. This release requires WordPress 6.5 or later.
+
 1. Download the [WP Site Stats ZIP](https://wordpress.tools.tadl.org/plugins/wp-site-stats). In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, install the ZIP, and activate it.
 2. In the [catalog's Site Stats settings](https://wordpress.tools.tadl.org/admin/site-stats), a catalog administrator connects a Google account with access to the library properties once. The administrator assigns this site's public hostname to its GA4 property and copies its site connection key. A property shared with other sites or apps can also be limited to this site's web stream in the catalog.
 3. In WordPress, open **Settings → Site Stats**. Paste the site's key into **Catalog connection key**, select **Save catalog connection**, then select **Test saved connection**.
@@ -29,5 +31,7 @@ Existing service-account installations can continue using their saved property a
 The plugin records signed-out visits on the saved production hostname. A domain change requires turning placement off and back on after reviewing the new hostname. Leave tag placement off on staging.
 
 ## Updates
+
+Install and activate WP Site Versions before updating an existing installation to WP Site Stats 0.2.3 or later.
 
 Use **Dashboard → Updates → Check again** to check for a newer WP Site Stats release from the TADL catalog.
