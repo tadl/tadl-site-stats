@@ -90,7 +90,7 @@ namespace {
 	function wp_safe_remote_post( string $url, array $options ): array {
 		$expectation = array_shift( $GLOBALS['requests'] );
 		check( is_callable( $expectation ), 'Unexpected HTTP request.' );
-		$timeout = TADL\SiteStats\CATALOG_REPORTS_URL === $url ? 15 : 8;
+		$timeout = TADL\SiteStats\CATALOG_REPORTS_URL === $url ? 35 : 8;
 		check( $options['redirection'] === 0 && $options['timeout'] === $timeout && $options['limit_response_size'] <= 65536, 'Bounded HTTP request.' );
 		return $expectation( $url, $options );
 	}

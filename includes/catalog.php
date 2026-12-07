@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 const CATALOG_CONNECTION_OPTION = 'wp_site_stats_catalog_connection';
 const CATALOG_REPORTS_URL = 'https://wordpress.tools.tadl.org/site-stats/v1/reports';
 const CATALOG_SETTINGS_URL = 'https://wordpress.tools.tadl.org/admin/site-stats';
+const CATALOG_REPORT_TIMEOUT = 35;
 
 function get_catalog_connection(): array {
 	$connection = get_option( CATALOG_CONNECTION_OPTION, array() );
@@ -61,7 +62,7 @@ function request_catalog_report( array $connection, string $report, string $star
 		array( 'Authorization' => 'Bearer ' . $connection['key'], 'Content-Type' => 'application/json' ),
 		(string) wp_json_encode( $body ),
 		65536,
-		15
+		CATALOG_REPORT_TIMEOUT
 	);
 	if ( is_wp_error( $response ) ) {
 		return unavailable_catalog_response();
