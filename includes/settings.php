@@ -110,13 +110,16 @@ add_action(
 add_action(
 	'admin_menu',
 	static function (): void {
-		add_options_page(
+		$page_hook = add_options_page(
 			__( 'Site Stats Settings', 'wp-site-stats' ),
 			__( 'Site Stats', 'wp-site-stats' ),
 			'manage_options',
 			SETTINGS_PAGE,
 			__NAMESPACE__ . '\\render_settings'
 		);
+		if ( $page_hook ) {
+			add_action( 'load-' . $page_hook, __NAMESPACE__ . '\\register_connection_notice' );
+		}
 	}
 );
 
@@ -146,6 +149,15 @@ add_action(
 
 function connection_notice_key(): string {
 	return 'wp_site_stats_connection_' . get_current_user_id();
+}
+
+function register_connection_notice(): void {
+	$key = connection_notice_key();
+	$notice = get_transient( $key );
+	if ( is_array( $notice ) ) {
+		delete_transient( $key );
+		add_settings_error( SETTINGS_OPTION, 'wp_site_stats_connection', esc_html( $notice['message'] ), $notice['success'] ? 'success' : 'error' );
+	}
 }
 
 function authorize_connection_action( string $action ): void {
@@ -273,17 +285,9 @@ function render_settings(): void {
 	$settings = get_settings();
 	$connection = get_catalog_connection();
 	$legacy_reporting = ! $connection && '' !== $settings['property_id'];
-	$notice = get_transient( connection_notice_key() );
-	if ( is_array( $notice ) ) {
-		delete_transient( connection_notice_key() );
-	}
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Site Stats Settings', 'wp-site-stats' ); ?></h1>
-		<?php settings_errors(); ?>
-		<?php if ( is_array( $notice ) ) : ?>
-			<div class="notice <?php echo $notice['success'] ? 'notice-success' : 'notice-error'; ?>"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
-		<?php endif; ?>
 		<?php render_reporting_connection( $connection ); ?>
 		<form action="options.php" method="post">
 			<?php settings_fields( SETTINGS_PAGE ); ?>
