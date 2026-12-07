@@ -1,0 +1,29 @@
+# Using WP Site Stats
+
+## Get a number for an annual report
+
+Open **Dashboard → Site Stats**. Enter the first and last dates of your library's reporting period and choose **Run report**. Both dates are included. The report shows the dates, the GA4 property's time zone, and when the numbers were fetched.
+
+Use **Website visits** for a field that asks for visits or sessions. The Public Libraries Survey defines **Website Visits** as sessions. **Visitors** is GA4's total users over the entire selected period. **Page views** includes repeat views. When the form asks for a fiscal year, use its exact dates so the report matches the period being filed. [Public Libraries Survey definition](https://www.imls.gov/sites/default/files/2025-08/PLS-FY-2023-Data-Documentation-508.pdf#page=102) · [GA4 metric definitions](https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema)
+
+The **Last week**, **Last month**, and **Last year** shortcuts use the prior completed Monday–Sunday week, calendar month, and calendar year. The WordPress dashboard widget shows visits for all three. Open **Explore** for the visits chart, most-viewed pages, and traffic sources for the selected dates. Recent dates can change as Google processes data. A notice appears when a report is stale, sampled, or subject to privacy thresholds.
+
+## Install and connect a property
+
+1. Download the [WP Site Stats ZIP](https://wordpress.tools.tadl.org/plugins/wp-site-stats). In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, install the ZIP, and activate it.
+2. In a library-managed Google Cloud project, enable the Google Analytics Data API. Create a service account for this site and give its email **Viewer** access under **Admin → Property access management** in the existing GA4 property. [Google's Analytics API setup guide](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart)
+3. Have the server administrator install the service account's JSON key outside the public web root, readable by the WordPress PHP process. Set **TADL_SITE_STATS_CREDENTIALS_FILE** in the server environment or in wp-config.php to its absolute path. Keep the key out of the media library, WordPress database, and source repository. PHP needs the OpenSSL extension for reporting.
+4. In **Settings → Site Stats**, enter the numeric **GA4 property ID** found in GA4 under **Admin → Property details**. If the property combines this website with other websites or apps, also enter this website's numeric **Web stream ID** from **Data streams**. Select the WordPress roles allowed to view stats, then **Save Changes** and **Test saved connection**.
+5. Open **Dashboard → Site Stats** and compare a completed date range with GA4. The widget fills in when WordPress runs its scheduled refresh. Staff who have access can read the reports while signed in to WordPress.
+
+## Move Google tag placement to the plugin
+
+1. Keep tag placement off while testing reports. Reporting works with an existing ExactMetrics, theme, or Tag Manager installation.
+2. Find the site's existing **G-** measurement ID under **Admin → Data streams**. Enter it under **Settings → Site Stats → Google tag**. Choose the consent behavior for this website. **Require opt-in statistics consent** needs a compatible consent banner using the [WordPress Consent API](https://wordpress.org/plugins/wp-consent-api/) in opt-in mode.
+3. At cutover, remove only the previous GA4 placement and turn on **Place the Google tag on this site**. Clear any full-page caches. Check that an eligible signed-out page load sends one pageview to the expected measurement ID. When opt-in is required, verify that a visitor who declines statistics consent sends none. [Google's tag verification guide](https://support.google.com/analytics/answer/10201247)
+
+The plugin records signed-out visits on the saved production hostname. A domain change requires turning placement off and back on after reviewing the new hostname. Leave tag placement off on staging.
+
+## Updates
+
+Use **Dashboard → Updates → Check again** to check for a newer WP Site Stats release from the TADL catalog.

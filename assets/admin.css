@@ -1,0 +1,246 @@
+.site-stats-report {
+	max-width: 1110px;
+}
+
+.site-stats-report > h1 {
+	margin-bottom: 14px;
+}
+
+.site-stats-panel {
+	box-sizing: border-box;
+	border: 1px solid #dcdcde;
+	border-radius: 6px;
+	background: #fff;
+}
+
+.site-stats-filters {
+	padding: 16px;
+}
+
+.site-stats-periods,
+.site-stats-date-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.site-stats-date-form {
+	align-items: end;
+	margin-top: 14px;
+	padding-top: 14px;
+	border-top: 1px solid #e2e4e7;
+}
+
+.site-stats-date-form label {
+	display: grid;
+	gap: 4px;
+	font-weight: 600;
+}
+
+.site-stats-date-form input[type="date"] {
+	box-sizing: border-box;
+	min-width: 10rem;
+	width: 100%;
+	margin: 0;
+	font-weight: 400;
+}
+
+.site-stats-report h2 {
+	margin: 22px 0 10px;
+	font-size: 1.25rem;
+	line-height: 1.4;
+}
+
+.site-stats-metrics,
+.site-stats-breakdowns {
+	display: grid;
+	gap: 12px;
+	margin: 0;
+}
+
+.site-stats-metrics {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+}
+
+.site-stats-breakdowns {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+	align-items: start;
+}
+
+.site-stats-metric {
+	padding: 16px 18px;
+}
+
+.site-stats-metric:first-child {
+	border-top: 3px solid #2271b1;
+	padding-top: 14px;
+}
+
+.site-stats-metric dt {
+	font-size: 0.875rem;
+	font-weight: 600;
+}
+
+.site-stats-metric dd {
+	margin: 5px 0 0;
+	color: #1d2327;
+	font-size: clamp(1.7rem, 4vw, 2.4rem);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.12;
+	overflow-wrap: anywhere;
+}
+
+.site-stats-metric small,
+.site-stats-widget small {
+	display: block;
+	margin-top: 4px;
+	color: #50575e;
+	font-size: 0.8125rem;
+	font-weight: 400;
+	line-height: 1.4;
+}
+
+.site-stats-report-details {
+	color: #50575e;
+}
+
+.site-stats-explore {
+	margin-bottom: 18px;
+}
+
+.site-stats-trend {
+	margin-bottom: 12px;
+	padding: 14px;
+}
+
+.site-stats-trend h3 {
+	margin: 0 0 12px;
+}
+
+.site-stats-trend-visual {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	column-gap: 8px;
+	margin: 12px 0;
+	color: #50575e;
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.site-stats-trend-scale {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	text-align: end;
+}
+
+.site-stats-trend-bars {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-around;
+	gap: clamp(0px, 0.25vw, 3px);
+	height: clamp(120px, 27vw, 208px);
+	border-bottom: 1px solid #b5c4d2;
+	background: linear-gradient(#dcdcde 1px, transparent 1px) 0 0 / 100% 50%;
+}
+
+.site-stats-trend-bar {
+	flex: 1;
+	max-width: 100px;
+	min-width: 0;
+	border-radius: 1px 1px 0 0;
+	background: #2271b1;
+}
+
+.site-stats-trend-bar-unavailable {
+	border-top: 2px dashed #50575e;
+	background: transparent;
+}
+
+.site-stats-trend-dates {
+	display: flex;
+	grid-column: 2;
+	justify-content: space-between;
+	gap: 4px;
+	margin-top: 4px;
+}
+
+.site-stats-trend-dates span:only-child {
+	margin-inline: auto;
+}
+
+.site-stats-trend-data summary {
+	width: fit-content;
+	cursor: pointer;
+	color: #135e96;
+}
+
+.site-stats-trend-data .site-stats-table {
+	margin-top: 8px;
+}
+
+.site-stats-breakdown {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.site-stats-breakdown > h3,
+.site-stats-breakdown > p {
+	margin: 12px 14px;
+}
+
+.site-stats-breakdown .site-stats-table {
+	border: 0;
+	border-top: 1px solid #dcdcde;
+	box-shadow: none;
+}
+
+.site-stats-table tbody th {
+	color: #2c3338;
+	overflow-wrap: anywhere;
+}
+
+.site-stats-channel-scale,
+.site-stats-channel-scale span {
+	display: block;
+	height: 4px;
+	border-radius: 2px;
+}
+
+.site-stats-channel-scale {
+	margin-top: 3px;
+	background: #dbe7f1;
+}
+
+.site-stats-channel-scale span {
+	background: #2271b1;
+}
+
+.site-stats-table .site-stats-number,
+.site-stats-widget .site-stats-number {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+.site-stats-widget table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+.site-stats-widget th,
+.site-stats-widget td {
+	padding: 8px 0;
+	border-bottom: 1px solid #e2e4e7;
+	text-align: start;
+	vertical-align: middle;
+}
+
+.site-stats-widget th {
+	padding-inline-end: 10px;
+}
+
+.site-stats-widget td {
+	font-size: 1rem;
+	font-weight: 600;
+}

@@ -1,0 +1,269 @@
+<?php
+
+namespace TADL\SiteStats;
+
+defined( 'ABSPATH' ) || exit;
+
+const SETTINGS_PAGE = 'wp-site-stats-settings';
+const SETTINGS_OPTION = 'wp_site_stats_settings';
+
+function default_settings(): array {
+	return array(
+		'property_id'      => '',
+		'stream_id'        => '',
+		'measurement_id'   => '',
+		'tracking_enabled' => false,
+		'tracking_host'    => '',
+		'tracking_consent' => 'required',
+		'report_roles'     => array(),
+	);
+}
+
+function get_settings(): array {
+	return wp_parse_args( get_option( SETTINGS_OPTION, array() ), default_settings() );
+}
+
+function can_view_reports(): bool {
+	if ( current_user_can( 'manage_options' ) ) {
+		return true;
+	}
+
+	return current_user_can( 'read' )
+		&& (bool) array_intersect( wp_get_current_user()->roles, get_settings()['report_roles'] );
+}
+
+function shareable_roles(): array {
+	return array_filter(
+		wp_roles()->roles,
+		static function ( array $role ): bool {
+			return ! empty( $role['capabilities']['read'] ) && empty( $role['capabilities']['manage_options'] );
+		}
+	);
+}
+
+function setting_text( array $input, string $key ): string {
+	return is_string( $input[ $key ] ?? null ) ? trim( $input[ $key ] ) : '';
+}
+
+function sanitize_settings( $input ): array {
+	$input = is_array( $input ) ? $input : array();
+	$settings = default_settings();
+	$settings['property_id'] = setting_text( $input, 'property_id' );
+	$settings['stream_id'] = setting_text( $input, 'stream_id' );
+	$settings['measurement_id'] = strtoupper( setting_text( $input, 'measurement_id' ) );
+	$settings['tracking_enabled'] = true === ( $input['tracking_enabled'] ?? null ) || '1' === setting_text( $input, 'tracking_enabled' );
+	$settings['tracking_consent'] = 'not_required' === setting_text( $input, 'tracking_consent' ) ? 'not_required' : 'required';
+	$settings['report_roles'] = array_values(
+		array_intersect( array_keys( shareable_roles() ), array_filter( (array) ( $input['report_roles'] ?? array() ), 'is_string' ) )
+	);
+
+	$error = '';
+	foreach ( array( 'property_id', 'stream_id' ) as $key ) {
+		if ( '' !== $settings[ $key ] && ! preg_match( '/^[1-9][0-9]{0,19}$/D', $settings[ $key ] ) ) {
+			$error = __( 'Use the numeric GA4 property ID and, if specified, the numeric data stream ID.', 'wp-site-stats' );
+		}
+	}
+
+	if ( ( '' !== $settings['measurement_id'] || $settings['tracking_enabled'] )
+		&& ! preg_match( '/^G-[A-Z0-9]{1,30}$/D', $settings['measurement_id'] ) ) {
+		$error = __( 'Enter a GA4 measurement ID beginning with G- to place the Google tag.', 'wp-site-stats' );
+	}
+
+	if ( $settings['tracking_enabled'] ) {
+		$previous = get_settings();
+		$settings['tracking_host'] = $previous['tracking_enabled'] && '' !== $previous['tracking_host']
+			? $previous['tracking_host']
+			: strtolower( rtrim( (string) wp_parse_url( home_url(), PHP_URL_HOST ), '.' ) );
+		if ( '' === $settings['tracking_host'] ) {
+			$error = __( 'WordPress must have a valid public site hostname before you can enable the Google tag.', 'wp-site-stats' );
+		}
+	}
+
+	if ( '' !== $error ) {
+		add_settings_error( SETTINGS_OPTION, 'invalid_site_stats_settings', $error );
+		return get_settings();
+	}
+
+	return $settings;
+}
+
+add_action(
+	'admin_init',
+	static function (): void {
+		register_setting(
+			SETTINGS_PAGE,
+			SETTINGS_OPTION,
+			array(
+				'type'              => 'object',
+				'default'           => default_settings(),
+				'sanitize_callback' => __NAMESPACE__ . '\\sanitize_settings',
+			)
+		);
+	}
+);
+
+add_action(
+	'admin_menu',
+	static function (): void {
+		add_options_page(
+			__( 'Site Stats Settings', 'wp-site-stats' ),
+			__( 'Site Stats', 'wp-site-stats' ),
+			'manage_options',
+			SETTINGS_PAGE,
+			__NAMESPACE__ . '\\render_settings'
+		);
+	}
+);
+
+function update_widget_schedule( $old_settings, $new_settings ): void {
+	if ( ( $old_settings['property_id'] ?? '' ) === ( $new_settings['property_id'] ?? '' )
+		&& ( $old_settings['stream_id'] ?? '' ) === ( $new_settings['stream_id'] ?? '' ) ) {
+		return;
+	}
+
+	clear_widget_refresh();
+	if ( ! empty( $new_settings['property_id'] ) ) {
+		schedule_widget_refresh();
+	}
+}
+
+add_action( 'update_option_' . SETTINGS_OPTION, __NAMESPACE__ . '\\update_widget_schedule', 10, 2 );
+add_action(
+	'add_option_' . SETTINGS_OPTION,
+	static function ( string $option, array $settings ): void {
+		update_widget_schedule( array(), $settings );
+	},
+	10,
+	2
+);
+
+function connection_notice_key(): string {
+	return 'wp_site_stats_connection_' . get_current_user_id();
+}
+
+add_action(
+	'admin_post_wp_site_stats_test_connection',
+	static function (): void {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to test the Analytics connection.', 'wp-site-stats' ), '', array( 'response' => 403 ) );
+		}
+
+		check_admin_referer( 'wp_site_stats_test_connection' );
+		$result = test_connection();
+		$message = is_wp_error( $result )
+			? $result->get_error_message()
+			: sprintf(
+				/* translators: %s is the GA4 property time zone. */
+				__( 'Connected to Google Analytics. Reporting time zone: %s.', 'wp-site-stats' ),
+				$result['timezone']
+			);
+		set_transient( connection_notice_key(), array( 'success' => ! is_wp_error( $result ), 'message' => $message ), MINUTE_IN_SECONDS );
+
+		wp_safe_redirect( admin_url( 'options-general.php?page=' . SETTINGS_PAGE ) );
+		exit;
+	}
+);
+
+function render_settings(): void {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		return;
+	}
+
+	$settings = get_settings();
+	$notice = get_transient( connection_notice_key() );
+	if ( is_array( $notice ) ) {
+		delete_transient( connection_notice_key() );
+	}
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'Site Stats Settings', 'wp-site-stats' ); ?></h1>
+		<?php settings_errors(); ?>
+		<?php if ( is_array( $notice ) ) : ?>
+			<div class="notice <?php echo $notice['success'] ? 'notice-success' : 'notice-error'; ?>"><p><?php echo esc_html( $notice['message'] ); ?></p></div>
+		<?php endif; ?>
+		<form action="options.php" method="post">
+			<?php settings_fields( SETTINGS_PAGE ); ?>
+			<h2><?php esc_html_e( 'Reporting', 'wp-site-stats' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="wp-site-stats-property"><?php esc_html_e( 'GA4 property ID', 'wp-site-stats' ); ?></label></th>
+					<td>
+						<input type="text" class="regular-text" id="wp-site-stats-property" name="wp_site_stats_settings[property_id]" value="<?php echo esc_attr( $settings['property_id'] ); ?>" inputmode="numeric" pattern="[1-9][0-9]{0,19}" aria-describedby="wp-site-stats-property-help">
+						<p class="description" id="wp-site-stats-property-help"><?php esc_html_e( 'Find the numeric ID in Google Analytics under Admin → Property details.', 'wp-site-stats' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="wp-site-stats-stream"><?php esc_html_e( 'Web stream ID (optional)', 'wp-site-stats' ); ?></label></th>
+					<td>
+						<input type="text" class="regular-text" id="wp-site-stats-stream" name="wp_site_stats_settings[stream_id]" value="<?php echo esc_attr( $settings['stream_id'] ); ?>" inputmode="numeric" pattern="[1-9][0-9]{0,19}" aria-describedby="wp-site-stats-stream-help">
+						<p class="description" id="wp-site-stats-stream-help"><?php esc_html_e( 'Use the numeric stream ID from Data streams when the property also includes other sites or apps. Leave blank to report on the entire property.', 'wp-site-stats' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Reporting access', 'wp-site-stats' ); ?></th>
+					<td>
+						<fieldset>
+							<legend class="screen-reader-text"><?php esc_html_e( 'WordPress roles allowed to view reports', 'wp-site-stats' ); ?></legend>
+							<p class="description"><?php esc_html_e( 'Administrators can always view reports. Choose any additional roles that should see the dashboard widget and reports.', 'wp-site-stats' ); ?></p>
+							<?php foreach ( shareable_roles() as $role_slug => $role ) : ?>
+								<label>
+									<input type="checkbox" name="wp_site_stats_settings[report_roles][]" value="<?php echo esc_attr( $role_slug ); ?>" <?php checked( in_array( $role_slug, $settings['report_roles'], true ) ); ?>>
+									<?php echo esc_html( translate_user_role( $role['name'] ) ); ?>
+								</label><br>
+							<?php endforeach; ?>
+						</fieldset>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Service account', 'wp-site-stats' ); ?></th>
+					<td>
+						<p><?php echo '' !== credentials_file() ? esc_html__( 'Credential path configured. Test the connection to verify access.', 'wp-site-stats' ) : esc_html__( 'A server credential file has not been configured.', 'wp-site-stats' ); ?></p>
+						<p class="description">
+							<?php esc_html_e( 'Give the service account Viewer access to this property. Set TADL_SITE_STATS_CREDENTIALS_FILE in wp-config.php or the server environment to the absolute path of its JSON file outside the web root.', 'wp-site-stats' ); ?>
+							<a href="https://wordpress.tools.tadl.org/plugins/wp-site-stats"><?php esc_html_e( 'Setup guide', 'wp-site-stats' ); ?></a>
+						</p>
+					</td>
+				</tr>
+			</table>
+
+			<h2><?php esc_html_e( 'Google tag', 'wp-site-stats' ); ?></h2>
+			<table class="form-table" role="presentation">
+				<tr>
+					<th scope="row"><label for="wp-site-stats-measurement"><?php esc_html_e( 'Measurement ID', 'wp-site-stats' ); ?></label></th>
+					<td>
+						<input type="text" class="regular-text" id="wp-site-stats-measurement" name="wp_site_stats_settings[measurement_id]" value="<?php echo esc_attr( $settings['measurement_id'] ); ?>" pattern="[Gg]-[A-Za-z0-9]{1,30}" aria-describedby="wp-site-stats-measurement-help">
+						<p class="description" id="wp-site-stats-measurement-help"><?php esc_html_e( 'Copy the G- ID from the site’s GA4 web stream.', 'wp-site-stats' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><?php esc_html_e( 'Tag placement', 'wp-site-stats' ); ?></th>
+					<td>
+						<label>
+							<input type="checkbox" name="wp_site_stats_settings[tracking_enabled]" value="1" <?php checked( $settings['tracking_enabled'] ); ?>>
+							<?php esc_html_e( 'Place the Google tag on this site', 'wp-site-stats' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Leave off while another plugin, the theme, or Tag Manager places this tag. The plugin measures signed-out visits on the production hostname.', 'wp-site-stats' ); ?></p>
+					</td>
+				</tr>
+				<tr>
+					<th scope="row"><label for="wp-site-stats-consent"><?php esc_html_e( 'Analytics consent', 'wp-site-stats' ); ?></label></th>
+					<td>
+						<select id="wp-site-stats-consent" name="wp_site_stats_settings[tracking_consent]" aria-describedby="wp-site-stats-consent-help">
+							<option value="required" <?php selected( $settings['tracking_consent'], 'required' ); ?>><?php esc_html_e( 'Require opt-in statistics consent', 'wp-site-stats' ); ?></option>
+							<option value="not_required" <?php selected( $settings['tracking_consent'], 'not_required' ); ?>><?php esc_html_e( 'Load without checking consent', 'wp-site-stats' ); ?></option>
+						</select>
+						<p class="description" id="wp-site-stats-consent-help"><?php esc_html_e( 'Opt-in requires a consent banner that sends statistics consent through the WordPress Consent API.', 'wp-site-stats' ); ?></p>
+					</td>
+				</tr>
+			</table>
+			<?php submit_button(); ?>
+		</form>
+
+		<form action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" method="post">
+			<input type="hidden" name="action" value="wp_site_stats_test_connection">
+			<?php wp_nonce_field( 'wp_site_stats_test_connection' ); ?>
+			<?php submit_button( __( 'Test saved connection', 'wp-site-stats' ), 'secondary', 'test-connection', false ); ?>
+		</form>
+	</div>
+	<?php
+}

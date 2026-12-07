@@ -1,0 +1,23 @@
+=== WP Site Stats ===
+Requires at least: 6.4
+Requires PHP: 7.4
+Tested up to: 7.1.5
+Stable tag: 0.1.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Manage Google Analytics 4 and give library staff date-range reports in WordPress.
+
+== Description ==
+
+Choose inclusive dates for annual and fiscal-year reports, or open the WordPress
+dashboard for visits last week, last month, and last year. Explore visits over
+time, top pages, and traffic sources from an existing GA4 property.
+
+For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/wp-site-stats.
+
+== Changelog ==
+
+= 0.1.0 =
+* Add GA4 reports, calendar periods, custom dates, and a dashboard widget.
+* Add role-based report access and optional consent-aware Google tag placement.
