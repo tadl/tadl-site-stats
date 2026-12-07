@@ -37,7 +37,7 @@ function add_reports_widget(): void {
 }
 
 function schedule_widget_refresh(): void {
-	if ( '' !== get_settings()['property_id'] && ! wp_next_scheduled( WIDGET_REFRESH_HOOK ) ) {
+	if ( reporting_is_configured() && ! wp_next_scheduled( WIDGET_REFRESH_HOOK ) ) {
 		wp_schedule_event( intdiv( time(), MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS, 'hourly', WIDGET_REFRESH_HOOK );
 	}
 }
@@ -47,7 +47,7 @@ function clear_widget_refresh(): void {
 }
 
 function refresh_widget_reports(): void {
-	if ( '' === get_settings()['property_id'] ) {
+	if ( ! reporting_is_configured() ) {
 		return;
 	}
 	$initial_periods = report_periods( reporting_timezone() );
@@ -132,13 +132,13 @@ function render_report_range( string $start, string $end ): void {
 function render_reporting_setup(): void {
 	if ( current_user_can( 'manage_options' ) ) {
 		?>
-		<p><?php esc_html_e( 'Connect a Google Analytics property to see your website statistics.', 'wp-site-stats' ); ?></p>
+		<p><?php esc_html_e( 'Connect this site to the TADL WordPress catalog to see your website statistics.', 'wp-site-stats' ); ?></p>
 		<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=wp-site-stats-settings' ) ); ?>"><?php esc_html_e( 'Go to WP Site Stats settings', 'wp-site-stats' ); ?></a></p>
 		<?php
 		return;
 	}
 	?>
-	<p><?php esc_html_e( 'Ask a site administrator to connect Google Analytics.', 'wp-site-stats' ); ?></p>
+		<p><?php esc_html_e( 'Ask a site administrator to connect website reporting.', 'wp-site-stats' ); ?></p>
 	<?php
 }
 
@@ -150,7 +150,7 @@ function render_reports_page(): void {
 	<div class="wrap site-stats-report">
 		<h1><?php esc_html_e( 'Site Stats', 'wp-site-stats' ); ?></h1>
 		<?php
-		if ( '' === get_settings()['property_id'] ) {
+		if ( ! reporting_is_configured() ) {
 			render_reporting_setup();
 		} else {
 			render_report_content();
@@ -415,7 +415,7 @@ function render_reports_widget(): void {
 	if ( ! can_view_reports() ) {
 		return;
 	}
-	if ( '' === get_settings()['property_id'] ) {
+	if ( ! reporting_is_configured() ) {
 		render_reporting_setup();
 		return;
 	}

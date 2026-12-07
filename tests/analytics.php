@@ -50,6 +50,18 @@ namespace {
 		return new DateTimeZone( 'UTC' );
 	}
 
+	function get_option( string $name, $default = false ) {
+		return $GLOBALS['options'][ $name ] ?? $default;
+	}
+
+	function home_url(): string {
+		return $GLOBALS['home_url'];
+	}
+
+	function wp_parse_url( string $url, int $component ) {
+		return parse_url( $url, $component );
+	}
+
 	function path_is_absolute( string $path ): bool {
 		return '/' === $path[0];
 	}
@@ -78,7 +90,8 @@ namespace {
 	function wp_safe_remote_post( string $url, array $options ): array {
 		$expectation = array_shift( $GLOBALS['requests'] );
 		check( is_callable( $expectation ), 'Unexpected HTTP request.' );
-		check( $options['redirection'] === 0 && $options['timeout'] === 8 && $options['limit_response_size'] <= 65536, 'Bounded HTTP request.' );
+		$timeout = TADL\SiteStats\CATALOG_REPORTS_URL === $url ? 15 : 8;
+		check( $options['redirection'] === 0 && $options['timeout'] === $timeout && $options['limit_response_size'] <= 65536, 'Bounded HTTP request.' );
 		return $expectation( $url, $options );
 	}
 
@@ -163,12 +176,28 @@ namespace {
 		};
 	}
 
+	function catalog_request( string $key, string $report, string $start, string $end, array $data = array(), int $status = 200, string $interval = '' ): callable {
+		return static function ( string $url, array $options ) use ( $key, $report, $start, $end, $data, $status, $interval ): array {
+			check( 'https://wordpress.tools.tadl.org/site-stats/v1/reports' === $url, 'Use the fixed catalog reporting endpoint.' );
+			check( array( 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json' ) === $options['headers'], 'Send the site key as a bearer credential.' );
+			$body = array( 'site_host' => 'www.example.org', 'report' => $report, 'start_date' => $start, 'end_date' => $end );
+			if ( '' !== $interval ) {
+				$body['interval'] = $interval;
+			}
+			check( $body === json_decode( $options['body'], true ), 'Send only the site hostname and bounded report parameters to the catalog.' );
+			return array( $status, $data );
+		};
+	}
+
+	require dirname( __DIR__ ) . '/includes/catalog.php';
 	require dirname( __DIR__ ) . '/includes/analytics.php';
 
 	$GLOBALS['clock'] = time();
 	$GLOBALS['settings'] = array( 'property_id' => '123', 'stream_id' => '456' );
 	$GLOBALS['requests'] = array();
 	$GLOBALS['transients'] = array();
+	$GLOBALS['options'] = array();
+	$GLOBALS['home_url'] = 'https://WWW.Example.org./library';
 
 	$key = openssl_pkey_new( array( 'private_key_type' => OPENSSL_KEYTYPE_RSA, 'private_key_bits' => 2048 ) );
 	check( (bool) $key && openssl_pkey_export( $key, $private_key ), 'Generate a synthetic test key in memory.' );
@@ -256,4 +285,59 @@ namespace {
 		unlink( $path );
 		putenv( 'TADL_SITE_STATS_CREDENTIALS_FILE' );
 	}
+
+	$option = TADL\SiteStats\CATALOG_CONNECTION_OPTION;
+	$catalog_key = 'wpss_' . str_repeat( 'A', 43 );
+	$totals_data = array(
+		'metricHeaders' => array( array( 'name' => 'sessions' ), array( 'name' => 'totalUsers' ), array( 'name' => 'screenPageViews' ) ),
+		'rows' => array( array( 'metricValues' => array( array( 'value' => '701' ), array( 'value' => '601' ), array( 'value' => '801' ) ) ) ),
+		'metadata' => array( 'timeZone' => 'America/Detroit' ),
+	);
+	$GLOBALS['options'][ $option ] = array( 'host' => 'www.example.org', 'key' => $catalog_key );
+	$_SERVER['HTTP_HOST'] = 'WWW.Example.org.:443';
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', 'yesterday', 'yesterday', $totals_data );
+	check( array( 'timezone' => 'America/Detroit' ) === test_connection(), 'Save the catalog property time zone without a service account.' );
+
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', $totals_data );
+	$totals = get_report( '2024-07-01', '2025-06-30' );
+	check( 601 === $totals['visitors'] && 701 === $totals['sessions'] && 801 === $totals['views'], 'Return the catalog annual metrics without forwarding any property selection.' );
+	check( $totals === get_report( '2024-07-01', '2025-06-30', false ), 'Serve a catalog report from its cache.' );
+
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'trend', '2024-02-28', '2024-02-29', array(
+		'dimensionHeaders' => array( array( 'name' => 'date' ) ),
+		'metricHeaders' => array( array( 'name' => 'sessions' ) ),
+		'rows' => array( array( 'dimensionValues' => array( array( 'value' => '20240229' ) ), 'metricValues' => array( array( 'value' => '101' ) ) ) ),
+	), 200, 'date' );
+	$trend = get_trend( '2024-02-28', '2024-02-29' );
+	check( array( 'label' => '2024-02-29', 'value' => 101 ) === $trend['rows'][1], 'Render the time series from a catalog report.' );
+
+	$breakdown_data = array( 'metricHeaders' => array( array() ), 'rows' => array( array(
+		'dimensionValues' => array( array( 'value' => '/books' ) ),
+		'metricValues' => array( array( 'value' => '9' ) ),
+	) ) );
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'breakdowns', '2024-07-01', '2025-06-30', array( 'reports' => array( $breakdown_data, $breakdown_data ) ) );
+	$breakdowns = get_breakdowns( '2024-07-01', '2025-06-30' );
+	check( '/books' === $breakdowns['pages'][0]['label'], 'Read catalog report breakdowns.' );
+
+	$_SERVER['HTTP_HOST'] = 'clone.example.org';
+	check_error( test_connection(), 'tadl_site_stats_catalog_host' );
+	check_error( get_report( '2024-07-01', '2025-06-30', false ), 'tadl_site_stats_catalog_host' );
+	$GLOBALS['home_url'] = 'https://clone.example.org';
+	check_error( test_connection(), 'tadl_site_stats_catalog_host' );
+	$GLOBALS['home_url'] = 'https://www.example.org';
+	unset( $_SERVER['HTTP_HOST'] );
+
+	$GLOBALS['clock'] += TADL\SiteStats\REPORT_FRESH_FOR + 1;
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', array(), 503 );
+	$stale = get_report( '2024-07-01', '2025-06-30' );
+	check( $stale['stale'] && $totals['fetched_at'] === $stale['fetched_at'], 'Keep the last good report during a temporary catalog outage.' );
+	$GLOBALS['clock'] += TADL\SiteStats\REPORT_RETRY_DELAY + 1;
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', array(), 401 );
+	check_error( get_report( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_catalog_access' );
+
+	$GLOBALS['options'][ $option ]['key'] = 'wpss_' . str_repeat( 'Z', 43 );
+	check_error( get_report( '2024-07-01', '2025-06-30', false ), 'tadl_site_stats_cache_miss' );
+	check( 'UTC' === reporting_timezone()->getName(), 'A replacement key cannot read the previous connection cache or timezone.' );
+	check( ! $GLOBALS['requests'], 'Consumed all expected catalog requests.' );
+	echo "Catalog reporting checks passed.\n";
 }

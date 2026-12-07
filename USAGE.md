@@ -11,10 +11,14 @@ The **Last week**, **Last month**, and **Last year** shortcuts use the prior com
 ## Install and connect a property
 
 1. Download the [WP Site Stats ZIP](https://wordpress.tools.tadl.org/plugins/wp-site-stats). In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, install the ZIP, and activate it.
-2. In a library-managed Google Cloud project, enable the Google Analytics Data API. Create a service account for this site and give its email **Viewer** access under **Admin → Property access management** in the existing GA4 property. [Google's Analytics API setup guide](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart)
-3. Have the server administrator install the service account's JSON key outside the public web root, readable by the WordPress PHP process. Set **TADL_SITE_STATS_CREDENTIALS_FILE** in the server environment or in wp-config.php to its absolute path. Keep the key out of the media library, WordPress database, and source repository. PHP needs the OpenSSL extension for reporting.
-4. In **Settings → Site Stats**, enter the numeric **GA4 property ID** found in GA4 under **Admin → Property details**. If the property combines this website with other websites or apps, also enter this website's numeric **Web stream ID** from **Data streams**. Select the WordPress roles allowed to view stats, then **Save Changes** and **Test saved connection**.
+2. In the [catalog's Site Stats settings](https://wordpress.tools.tadl.org/admin/site-stats), a catalog administrator connects a Google account with access to the library properties once. The administrator assigns this site's public hostname to its GA4 property and copies its site connection key. A property shared with other sites or apps can also be limited to this site's web stream in the catalog.
+3. In WordPress, open **Settings → Site Stats**. Paste the site's key into **Catalog connection key**, select **Save catalog connection**, then select **Test saved connection**.
+4. Choose the WordPress roles allowed to view reports under **Reporting settings** and select **Save Changes**.
 5. Open **Dashboard → Site Stats** and compare a completed date range with GA4. The widget fills in when WordPress runs its scheduled refresh. Staff who have access can read the reports while signed in to WordPress.
+
+If the key changes, paste the replacement and save the connection again. If the public hostname changes, update the site's connection in the catalog and save the new key in WordPress. **Remove catalog connection** removes the saved key from WordPress. Catalog administrators can revoke keys through the catalog.
+
+Existing service-account installations can continue using their saved property and credentials. A saved catalog key takes priority. Removing the catalog connection restores the previous service-account configuration if one was saved.
 
 ## Move Google tag placement to the plugin
 

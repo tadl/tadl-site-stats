@@ -45,11 +45,15 @@ function get_breakdowns( string $start, string $end ) {
 		$end,
 		true,
 		static function ( array $config ) use ( $start, $end ) {
-			$reports = array(
-				breakdown_request( $config, $start, $end, 'pagePath', 'screenPageViews' ),
-				breakdown_request( $config, $start, $end, 'sessionDefaultChannelGroup', 'sessions' ),
-			);
-			$result = request_ga4( $config, 'batchRunReports', array( 'requests' => $reports ) );
+			if ( isset( $config['catalog'] ) ) {
+				$result = request_catalog_report( $config['catalog'], 'breakdowns', $start, $end );
+			} else {
+				$reports = array(
+					breakdown_request( $config, $start, $end, 'pagePath', 'screenPageViews' ),
+					breakdown_request( $config, $start, $end, 'sessionDefaultChannelGroup', 'sessions' ),
+				);
+				$result = request_ga4( $config, 'batchRunReports', array( 'requests' => $reports ) );
+			}
 			if ( is_wp_error( $result ) ) {
 				return $result;
 			}
@@ -139,11 +143,22 @@ function invalid_report_dates(): \WP_Error {
 
 /** @return array|\WP_Error */
 function analytics_config() {
+	$connection = get_catalog_connection();
+	if ( $connection ) {
+		if ( ! is_string( $connection['key'] ?? null ) || ! valid_catalog_key( $connection['key'] ) ) {
+			return new \WP_Error( 'tadl_site_stats_catalog_key', __( 'Enter a valid site connection key from the TADL WordPress catalog.', 'wp-site-stats' ) );
+		}
+		if ( ! is_string( $connection['host'] ?? null ) || ! catalog_host_matches( $connection['host'] ) ) {
+			return catalog_hostname_error();
+		}
+		return array( 'catalog' => $connection );
+	}
+
 	$settings = get_settings();
 	$property = $settings['property_id'] ?? '';
 	$stream = $settings['stream_id'] ?? '';
 	if ( ! is_string( $property ) || ! preg_match( '/\A[1-9][0-9]{0,19}\z/', $property ) ) {
-		return new \WP_Error( 'tadl_site_stats_property', __( 'An administrator needs to enter the numeric GA4 property ID in Site Stats settings.', 'wp-site-stats' ) );
+		return new \WP_Error( 'tadl_site_stats_property', __( 'An administrator needs to save a catalog connection key in Site Stats settings.', 'wp-site-stats' ) );
 	}
 	if ( ! is_string( $stream ) || ( '' !== $stream && ! preg_match( '/\A[1-9][0-9]{0,19}\z/', $stream ) ) ) {
 		return new \WP_Error( 'tadl_site_stats_stream', __( 'The GA4 web stream ID must be numeric.', 'wp-site-stats' ) );
@@ -307,18 +322,22 @@ function request_ga4( array $config, string $method, array $body, bool $force_to
 }
 
 /** @return array|\WP_Error */
-function google_post( string $url, array $headers, string $body, int $response_limit, bool $is_token = false ) {
-	$response = wp_safe_remote_post(
+function post_analytics_request( string $url, array $headers, string $body, int $response_limit, int $timeout = 8 ) {
+	return wp_safe_remote_post(
 		$url,
 		array(
 			'headers' => $headers,
 			'body' => $body,
-			'timeout' => 8,
+			'timeout' => $timeout,
 			'redirection' => 0,
 			'limit_response_size' => $response_limit,
 		)
 	);
+}
 
+/** @return array|\WP_Error */
+function google_post( string $url, array $headers, string $body, int $response_limit, bool $is_token = false ) {
+	$response = post_analytics_request( $url, $headers, $body, $response_limit );
 	if ( is_wp_error( $response ) ) {
 		return unavailable_google_response();
 	}
@@ -374,12 +393,15 @@ function fetch_totals( array $config, string $start, string $end, bool $force_to
 		'screenPageViews' => 'views',
 	);
 
-	$body = date_range_request( $config, $start, $end );
-	$body['metrics'] = array_map( static function ( $name ) { return array( 'name' => $name ); }, array_keys( $columns ) );
-	$body['limit'] = '1';
-
 	// With no dimensions, GA4 deduplicates visitors across the full range.
-	$result = request_ga4( $config, 'runReport', $body, $force_token );
+	if ( isset( $config['catalog'] ) ) {
+		$result = request_catalog_report( $config['catalog'], 'totals', $start, $end );
+	} else {
+		$body = date_range_request( $config, $start, $end );
+		$body['metrics'] = array_map( static function ( $name ) { return array( 'name' => $name ); }, array_keys( $columns ) );
+		$body['limit'] = '1';
+		$result = request_ga4( $config, 'runReport', $body, $force_token );
+	}
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
@@ -456,13 +478,17 @@ function fetch_trend( array $config, string $start, string $end ) {
 	}
 
 	$dimension = $calendar['dimension'];
-	$body = date_range_request( $config, $start, $end ) + array(
-		'dimensions' => array( array( 'name' => $dimension ) ),
-		'metrics' => array( array( 'name' => 'sessions' ) ),
-		'orderBys' => array( array( 'dimension' => array( 'dimensionName' => $dimension ) ) ),
-		'limit' => (string) TREND_MAX_ROWS,
-	);
-	$result = request_ga4( $config, 'runReport', $body );
+	if ( isset( $config['catalog'] ) ) {
+		$result = request_catalog_report( $config['catalog'], 'trend', $start, $end, $dimension );
+	} else {
+		$body = date_range_request( $config, $start, $end ) + array(
+			'dimensions' => array( array( 'name' => $dimension ) ),
+			'metrics' => array( array( 'name' => 'sessions' ) ),
+			'orderBys' => array( array( 'dimension' => array( 'dimensionName' => $dimension ) ) ),
+			'limit' => (string) TREND_MAX_ROWS,
+		);
+		$result = request_ga4( $config, 'runReport', $body );
+	}
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
@@ -568,13 +594,10 @@ function report_metadata( array $config, array $result ): array {
 }
 
 function report_cache_key( array $config, string $resource, string $start = '', string $end = '' ): string {
-	return 'tadl_site_stats_' . $resource . '_' . hash( 'sha256', implode( ':', array(
-		$config['property_id'],
-		$config['stream_id'],
-		$config['credentials']['identity'],
-		$start,
-		$end,
-	) ) );
+	$identity = isset( $config['catalog'] )
+		? array( 'catalog', $config['catalog']['host'], $config['catalog']['key'] )
+		: array( $config['property_id'], $config['stream_id'], $config['credentials']['identity'] );
+	return 'tadl_site_stats_' . $resource . '_' . hash( 'sha256', implode( ':', array_merge( $identity, array( $start, $end ) ) ) );
 }
 
 /** @return array|\WP_Error */
@@ -600,7 +623,7 @@ function cached_report( string $resource, string $start, string $end, bool $allo
 
 	$retry = report_cache_key( $config, 'retry' );
 	if ( get_transient( $retry ) ) {
-		return $has_cache ? $cached : unavailable_google_response();
+		return $has_cache ? $cached : ( isset( $config['catalog'] ) ? unavailable_catalog_response() : unavailable_google_response() );
 	}
 
 	$result = $fetch( $config );

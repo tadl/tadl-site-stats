@@ -2,7 +2,7 @@
 Requires at least: 6.4
 Requires PHP: 7.4
 Tested up to: 7.1.5
-Stable tag: 0.1.1
+Stable tag: 0.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,10 @@ time, top pages, and traffic sources from an existing GA4 property.
 For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/wp-site-stats.
 
 == Changelog ==
+
+= 0.2.0 =
+* Connect site reports to the TADL WordPress catalog with a site-specific key.
+* Preserve service-account reporting for existing installations.
 
 = 0.1.1 =
 * Use the previous completed Sunday–Saturday week in reports and on the dashboard.
