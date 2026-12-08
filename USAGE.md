@@ -1,10 +1,10 @@
 # Using TADL Site Stats
 
-## Get a number for an annual report
+## Run a report
 
-Open **Dashboard → TADL Site Stats**. Enter the first and last dates of your library's reporting period and choose **Run report**. Both dates are included. The report shows the dates, the GA4 property's time zone, and when the numbers were fetched.
+Open **Dashboard → TADL Site Stats**. Enter the first and last dates of the reporting period and choose **Run report**. Both dates are included. The report shows the dates, the GA4 property's time zone, and when the numbers were fetched.
 
-Use **Website visits** for a field that asks for visits or sessions. The Public Libraries Survey defines **Website Visits** as sessions. **Visitors** is GA4's total users over the entire selected period. **Page views** includes repeat views. When the form asks for a fiscal year, use its exact dates so the report matches the period being filed. [Public Libraries Survey definition](https://www.imls.gov/sites/default/files/2025-08/PLS-FY-2023-Data-Documentation-508.pdf#page=102) · [GA4 metric definitions](https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema)
+**Website visits** counts GA4 sessions. **Visitors** counts GA4's total users over the selected period. **Page views** includes repeat views. [GA4 metric definitions](https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema)
 
 The **Last week**, **Last month**, and **Last year** shortcuts use the prior completed Sunday–Saturday week, calendar month, and calendar year. The WordPress dashboard widget shows visits for all three. Open **Explore** for the visits chart, most-viewed pages, and traffic sources for the selected dates. Recent dates can change as Google processes data. A notice appears when a report is stale, sampled, or subject to privacy thresholds.
 
@@ -13,12 +13,12 @@ The **Last week**, **Last month**, and **Last year** shortcuts use the prior com
 Install and activate [TADL Site Versions](https://wordpress.tools.tadl.org/plugins/tadl-site-versions) before activating TADL Site Stats. This release requires WordPress 6.5 or later.
 
 1. Download the [TADL Site Stats ZIP](https://wordpress.tools.tadl.org/plugins/tadl-site-stats). In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, install the ZIP, and activate it.
-2. In the [catalog's Site Stats settings](https://wordpress.tools.tadl.org/admin/site-stats), a catalog administrator connects a Google account with access to the library properties once. The administrator assigns this site's public hostname to its GA4 property and copies its site connection key. A property shared with other sites or apps can also be limited to this site's web stream in the catalog.
+2. Request a site connection key from the catalog administrator. Give them your site's public hostname, the GA4 property ID, and the numeric web stream ID if the property is shared and you want to report on a single stream. The administrator needs access to the GA4 property to set up reporting.
 3. In WordPress, open **Settings → TADL Site Stats**. Paste the site's key into **Catalog connection key**, select **Save catalog connection**, then select **Test saved connection**.
 4. Choose the WordPress roles allowed to view reports under **Reporting settings** and select **Save Changes**.
 5. Open **Dashboard → TADL Site Stats** and compare a completed date range with GA4. The widget fills in when WordPress runs its scheduled refresh. Staff who have access can read the reports while signed in to WordPress.
 
-If the key changes, paste the replacement and save the connection again. If the public hostname changes, update the site's connection in the catalog and save the new key in WordPress. **Remove catalog connection** removes the saved key from WordPress. Catalog administrators can revoke keys through the catalog.
+If the public hostname changes, ask the catalog administrator to update the site connection and save the replacement key in WordPress. **Remove catalog connection** clears the saved key in WordPress. Ask the catalog administrator to revoke it if it should no longer work.
 
 A saved catalog key takes priority over an existing service-account connection.
 
