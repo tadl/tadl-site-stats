@@ -1,6 +1,6 @@
 # TADL Site Stats
 
-TADL Site Stats gives library staff GA4 reports in WordPress and can place a site's Google tag. See [USAGE.md](USAGE.md) for catalog connection, date ranges, and tag migration.
+TADL Site Stats gives library staff GA4 reports in WordPress and can place a site's Google tag. See the [Usage Guide](USAGE.md) for catalog connection, date ranges, and optional tag placement.
 
 ## Development
 

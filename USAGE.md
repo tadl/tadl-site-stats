@@ -20,18 +20,17 @@ Install and activate [TADL Site Versions](https://wordpress.tools.tadl.org/plugi
 
 If the key changes, paste the replacement and save the connection again. If the public hostname changes, update the site's connection in the catalog and save the new key in WordPress. **Remove catalog connection** removes the saved key from WordPress. Catalog administrators can revoke keys through the catalog.
 
-Existing service-account installations can continue using their saved property and credentials. A saved catalog key takes priority. Removing the catalog connection restores the previous service-account configuration if one was saved.
+A saved catalog key takes priority over an existing service-account connection.
 
-## Move Google tag placement to the plugin
+## Place the Google tag
 
-1. Keep tag placement off while testing reports. Reporting works with an existing ExactMetrics, theme, or Tag Manager installation.
-2. Find the site's existing **G-** measurement ID under **Admin → Data streams**. Enter it under **Settings → TADL Site Stats → Google tag**. Choose the consent behavior for this website. **Require opt-in statistics consent** needs a compatible consent banner using the [WordPress Consent API](https://wordpress.org/plugins/wp-consent-api/) in opt-in mode.
-3. At cutover, remove only the previous GA4 placement and turn on **Place the Google tag on this site**. Clear any full-page caches. Check that an eligible signed-out page load sends one pageview to the expected measurement ID. When opt-in is required, verify that a visitor who declines statistics consent sends none. [Google's tag verification guide](https://support.google.com/analytics/answer/10201247)
+Reporting works with the Google tag already on your site. Use one tag placement to keep page views from being counted twice.
+
+1. To place the tag with this plugin, enter your **G-** measurement ID from **Admin → Data streams** under **Settings → TADL Site Stats → Google tag**. **Require opt-in statistics consent** needs a compatible consent banner using the [WordPress Consent API](https://wordpress.org/plugins/wp-consent-api/) in opt-in mode.
+2. Turn off any other placement of that tag and choose **Place the Google tag on this site**. Clear full-page caches and verify that an eligible signed-out page load sends one page view to the expected measurement ID. When opt-in is required, verify that a visitor who declines statistics consent sends none. [Google's tag verification guide](https://support.google.com/analytics/answer/10201247)
 
 The plugin records signed-out visits on the saved production hostname. A domain change requires turning placement off and back on after reviewing the new hostname. Leave tag placement off on staging.
 
 ## Updates
-
-Install and activate TADL Site Versions before updating an existing installation to TADL Site Stats 0.2.3 or later.
 
 Use **Dashboard → Updates → Check again** to check for a newer TADL Site Stats release from the TADL catalog.
