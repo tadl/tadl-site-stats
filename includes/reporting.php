@@ -15,8 +15,8 @@ add_action( WIDGET_REFRESH_HOOK, __NAMESPACE__ . '\\refresh_widget_reports' );
 function add_reports_page(): void {
 	if ( can_view_reports() ) {
 		add_dashboard_page(
-			__( 'Site Stats', 'wp-site-stats' ),
-			__( 'Site Stats', 'wp-site-stats' ),
+			__( 'TADL Site Stats', 'wp-site-stats' ),
+			__( 'TADL Site Stats', 'wp-site-stats' ),
 			'read',
 			REPORTS_PAGE,
 			__NAMESPACE__ . '\\render_reports_page'
@@ -32,7 +32,7 @@ function enqueue_reports_styles( string $screen ): void {
 
 function add_reports_widget(): void {
 	if ( can_view_reports() ) {
-		wp_add_dashboard_widget( 'tadl_site_stats_widget', __( 'Site Stats', 'wp-site-stats' ), __NAMESPACE__ . '\\render_reports_widget' );
+		wp_add_dashboard_widget( 'tadl_site_stats_widget', __( 'TADL Site Stats', 'wp-site-stats' ), __NAMESPACE__ . '\\render_reports_widget' );
 	}
 }
 
@@ -133,7 +133,7 @@ function render_reporting_setup(): void {
 	if ( current_user_can( 'manage_options' ) ) {
 		?>
 		<p><?php esc_html_e( 'Connect this site to the TADL WordPress catalog to see your website statistics.', 'wp-site-stats' ); ?></p>
-		<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=wp-site-stats-settings' ) ); ?>"><?php esc_html_e( 'Go to WP Site Stats settings', 'wp-site-stats' ); ?></a></p>
+		<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=wp-site-stats-settings' ) ); ?>"><?php esc_html_e( 'Go to TADL Site Stats settings', 'wp-site-stats' ); ?></a></p>
 		<?php
 		return;
 	}
@@ -148,7 +148,7 @@ function render_reports_page(): void {
 	}
 	?>
 	<div class="wrap site-stats-report">
-		<h1><?php esc_html_e( 'Site Stats', 'wp-site-stats' ); ?></h1>
+		<h1><?php esc_html_e( 'TADL Site Stats', 'wp-site-stats' ); ?></h1>
 		<?php
 		if ( ! reporting_is_configured() ) {
 			render_reporting_setup();
@@ -455,7 +455,7 @@ function render_reports_widget(): void {
 			</tbody>
 		</table>
 		<?php if ( count( $refresh_times ) < count( $periods ) ) : ?>
-			<p><?php esc_html_e( 'Some totals are pending. Open Site Stats to run a report now.', 'wp-site-stats' ); ?></p>
+			<p><?php esc_html_e( 'Some totals are pending. Open TADL Site Stats to run a report now.', 'wp-site-stats' ); ?></p>
 		<?php endif; ?>
 		<?php if ( $refresh_times ) : ?>
 			<p class="site-stats-report-details">
@@ -468,7 +468,7 @@ function render_reports_widget(): void {
 		<?php if ( $estimated ) : ?>
 			<p><?php esc_html_e( 'Some totals may be affected by sampling or privacy thresholds. Open a report for details.', 'wp-site-stats' ); ?></p>
 		<?php endif; ?>
-		<p><a class="button" href="<?php echo esc_url( report_url() ); ?>"><?php esc_html_e( 'Open Site Stats', 'wp-site-stats' ); ?></a></p>
+		<p><a class="button" href="<?php echo esc_url( report_url() ); ?>"><?php esc_html_e( 'Open TADL Site Stats', 'wp-site-stats' ); ?></a></p>
 	</div>
 	<?php
 }

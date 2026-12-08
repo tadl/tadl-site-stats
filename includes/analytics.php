@@ -158,7 +158,7 @@ function analytics_config() {
 	$property = $settings['property_id'] ?? '';
 	$stream = $settings['stream_id'] ?? '';
 	if ( ! is_string( $property ) || ! preg_match( '/\A[1-9][0-9]{0,19}\z/', $property ) ) {
-		return new \WP_Error( 'tadl_site_stats_property', __( 'An administrator needs to save a catalog connection key in Site Stats settings.', 'wp-site-stats' ) );
+		return new \WP_Error( 'tadl_site_stats_property', __( 'An administrator needs to save a catalog connection key in TADL Site Stats settings.', 'wp-site-stats' ) );
 	}
 	if ( ! is_string( $stream ) || ( '' !== $stream && ! preg_match( '/\A[1-9][0-9]{0,19}\z/', $stream ) ) ) {
 		return new \WP_Error( 'tadl_site_stats_stream', __( 'The GA4 web stream ID must be numeric.', 'wp-site-stats' ) );

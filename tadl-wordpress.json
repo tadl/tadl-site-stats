@@ -1,5 +1,5 @@
 {
   "kind": "plugin",
-  "slug": "wp-site-stats",
-  "package_paths": ["wp-site-stats.php", "includes/", "assets/", "readme.txt"]
+  "slug": "tadl-site-stats",
+  "package_paths": ["tadl-site-stats.php", "includes/", "assets/", "readme.txt"]
 }

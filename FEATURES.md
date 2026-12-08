@@ -1,4 +1,4 @@
-# WP Site Stats features
+# TADL Site Stats features
 
 - Inclusive start and end dates for fiscal years, grant periods, or any other reporting window.
 - Completed week, month, and year presets and a WordPress dashboard widget with visits for all three.

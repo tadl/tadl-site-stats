@@ -111,8 +111,8 @@ add_action(
 	'admin_menu',
 	static function (): void {
 		$page_hook = add_options_page(
-			__( 'Site Stats Settings', 'wp-site-stats' ),
-			__( 'Site Stats', 'wp-site-stats' ),
+			__( 'TADL Site Stats Settings', 'wp-site-stats' ),
+			__( 'TADL Site Stats', 'wp-site-stats' ),
 			'manage_options',
 			SETTINGS_PAGE,
 			__NAMESPACE__ . '\\render_settings'
@@ -165,7 +165,7 @@ function authorize_connection_action( string $action ): void {
 		wp_die( esc_html__( 'You do not have permission to manage the Analytics connection.', 'wp-site-stats' ), '', array( 'response' => 403 ) );
 	}
 	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
-		wp_die( esc_html__( 'Submit the Site Stats settings form to manage the connection.', 'wp-site-stats' ), '', array( 'response' => 405 ) );
+		wp_die( esc_html__( 'Submit the TADL Site Stats settings form to manage the connection.', 'wp-site-stats' ), '', array( 'response' => 405 ) );
 	}
 	check_admin_referer( $action );
 }
@@ -287,7 +287,7 @@ function render_settings(): void {
 	$legacy_reporting = ! $connection && '' !== $settings['property_id'];
 	?>
 	<div class="wrap">
-		<h1><?php esc_html_e( 'Site Stats Settings', 'wp-site-stats' ); ?></h1>
+		<h1><?php esc_html_e( 'TADL Site Stats Settings', 'wp-site-stats' ); ?></h1>
 		<?php render_reporting_connection( $connection ); ?>
 		<form action="options.php" method="post">
 			<?php settings_fields( SETTINGS_PAGE ); ?>

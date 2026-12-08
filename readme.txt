@@ -1,8 +1,8 @@
-=== WP Site Stats ===
+=== TADL Site Stats ===
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.2.4
+Stable tag: 0.2.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,9 +14,12 @@ Choose inclusive dates for annual and fiscal-year reports, or open the WordPress
 dashboard for visits last week, last month, and last year. Explore visits over
 time, top pages, and traffic sources from an existing GA4 property.
 
-For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/wp-site-stats.
+For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/tadl-site-stats.
 
 == Changelog ==
+
+= 0.2.5 =
+* Renamed the plugin to TADL Site Stats and changed its installation slug to tadl-site-stats.
 
 = 0.2.4 =
 * Verified compatibility with WordPress 7.2.
