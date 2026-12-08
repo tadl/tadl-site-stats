@@ -1,10 +1,13 @@
-# TADL Site Stats features
+Get website visits, visitors, and page views from Google Analytics 4 in WordPress. Give staff the numbers they need for annual reports, grant applications, and service reviews.
 
-- Inclusive start and end dates for fiscal years, grant periods, or any other reporting window.
-- Completed week, month, and year presets and a WordPress dashboard widget with visits for all three.
-- Website visits, visitors, and page views from the site's existing GA4 property.
-- An Explore view with a visits chart, top page paths, and traffic sources.
-- Read-only WordPress role access for staff and directors.
-- Reporting through one shared Google connection in the TADL WordPress catalog.
-- A site-specific connection key, optional web-stream filtering, cached reports, and freshness information.
-- Optional Google tag placement on the saved production hostname, with WordPress Consent API support.
+## Use the dates your report asks for
+
+Report on a fiscal year or any custom date range, including the first and last day. For a quick snapshot, the WordPress dashboard shows visits for the last completed week, month, and year.
+
+## See what people use and how they find it
+
+Open Explore to chart visits, find the most-viewed pages, and see which sources bring people to the site. Reports show when the data was fetched and flag stale figures, sampling, and privacy thresholds.
+
+## Give staff access through WordPress
+
+Choose which staff roles can read reports. When several sites share a Google Analytics property, reports can focus on your site's web stream. Optional Google tag placement can respect opt-in statistics consent with a compatible banner.
