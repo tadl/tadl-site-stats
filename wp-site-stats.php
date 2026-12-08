@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       WP Site Stats
  * Description:       Manage Google Analytics 4 and give library staff date-range reports in WordPress.
- * Version:           0.2.3
+ * Version:           0.2.4
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  wp-site-versions
@@ -17,7 +17,7 @@ namespace TADL\SiteStats;
 
 defined( 'ABSPATH' ) || exit;
 
-const VERSION = '0.2.3';
+const VERSION = '0.2.4';
 const PLUGIN_FILE = __FILE__;
 
 ( require __DIR__ . '/includes/tadl-plugin-updates.php' )( __FILE__ );

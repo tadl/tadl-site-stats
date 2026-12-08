@@ -1,8 +1,8 @@
 === WP Site Stats ===
 Requires at least: 6.5
 Requires PHP: 7.4
-Tested up to: 7.1.5
-Stable tag: 0.2.3
+Tested up to: 7.2
+Stable tag: 0.2.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,9 @@ time, top pages, and traffic sources from an existing GA4 property.
 For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/wp-site-stats.
 
 == Changelog ==
+
+= 0.2.4 =
+* Verified compatibility with WordPress 7.2.
 
 = 0.2.3 =
 * Require WP Site Versions and WordPress 6.5 or later.
