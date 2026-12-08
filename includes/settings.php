@@ -4,8 +4,13 @@ namespace TADL\SiteStats;
 
 defined( 'ABSPATH' ) || exit;
 
-const SETTINGS_PAGE = 'wp-site-stats-settings';
+const SETTINGS_PAGE = 'tadl-site-stats-settings';
+const SETTINGS_GROUP = 'wp-site-stats-settings';
 const SETTINGS_OPTION = 'wp_site_stats_settings';
+
+function settings_url( array $query = array() ): string {
+	return add_query_arg( array( 'page' => SETTINGS_PAGE ) + $query, admin_url( 'options-general.php' ) );
+}
 
 function default_settings(): array {
 	return array(
@@ -96,7 +101,7 @@ add_action(
 	'admin_init',
 	static function (): void {
 		register_setting(
-			SETTINGS_PAGE,
+			SETTINGS_GROUP,
 			SETTINGS_OPTION,
 			array(
 				'type'              => 'object',
@@ -172,7 +177,7 @@ function authorize_connection_action( string $action ): void {
 
 function finish_connection_action( bool $success, string $message ): void {
 	set_transient( connection_notice_key(), array( 'success' => $success, 'message' => $message ), MINUTE_IN_SECONDS );
-	wp_safe_redirect( admin_url( 'options-general.php?page=' . SETTINGS_PAGE ) );
+	wp_safe_redirect( settings_url() );
 	exit;
 }
 
@@ -290,7 +295,7 @@ function render_settings(): void {
 		<h1><?php esc_html_e( 'TADL Site Stats Settings', 'wp-site-stats' ); ?></h1>
 		<?php render_reporting_connection( $connection ); ?>
 		<form action="options.php" method="post">
-			<?php settings_fields( SETTINGS_PAGE ); ?>
+			<?php settings_fields( SETTINGS_GROUP ); ?>
 			<h2><?php esc_html_e( 'Reporting settings', 'wp-site-stats' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<?php if ( $legacy_reporting ) : ?>

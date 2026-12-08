@@ -4,10 +4,11 @@ namespace TADL\SiteStats;
 
 defined( 'ABSPATH' ) || exit;
 
-const REPORTS_PAGE = 'wp-site-stats';
+const REPORTS_PAGE = 'tadl-site-stats';
 const WIDGET_REFRESH_HOOK = 'tadl_site_stats_refresh_widget';
 
 add_action( 'admin_menu', __NAMESPACE__ . '\\add_reports_page' );
+add_action( 'admin_menu', __NAMESPACE__ . '\\redirect_legacy_pages' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_reports_styles' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\add_reports_widget' );
 add_action( WIDGET_REFRESH_HOOK, __NAMESPACE__ . '\\refresh_widget_reports' );
@@ -95,6 +96,31 @@ function report_query_value( string $key ): string {
 	return isset( $_GET[ $key ] ) && is_string( $_GET[ $key ] ) ? wp_unslash( $_GET[ $key ] ) : '';
 }
 
+function redirect_legacy_pages(): void {
+	global $pagenow;
+	if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? '', array( 'GET', 'HEAD' ), true ) ) {
+		return;
+	}
+
+	$page = report_query_value( 'page' );
+	if ( 'wp-site-stats' === $page && in_array( $pagenow, array( 'index.php', 'admin.php' ), true ) && can_view_reports() ) {
+		$query = array();
+		foreach ( array( 'period', 'start', 'end', 'explore' ) as $key ) {
+			$value = report_query_value( $key );
+			if ( isset( $_GET[ $key ] ) && strlen( $value ) <= 32 ) {
+				$query[ $key ] = rawurlencode( $value );
+			}
+		}
+		wp_safe_redirect( report_url( $query ) );
+		exit;
+	}
+	if ( 'wp-site-stats-settings' === $page && in_array( $pagenow, array( 'options-general.php', 'admin.php' ), true ) && current_user_can( 'manage_options' ) ) {
+		$query = 'true' === report_query_value( 'settings-updated' ) ? array( 'settings-updated' => 'true' ) : array();
+		wp_safe_redirect( settings_url( $query ) );
+		exit;
+	}
+}
+
 function is_report_date( string $date ): bool {
 	return 1 === preg_match( '/\A([0-9]{4})-([0-9]{2})-([0-9]{2})\z/', $date, $parts )
 		&& checkdate( (int) $parts[2], (int) $parts[3], (int) $parts[1] );
@@ -133,7 +159,7 @@ function render_reporting_setup(): void {
 	if ( current_user_can( 'manage_options' ) ) {
 		?>
 		<p><?php esc_html_e( 'Connect this site to the TADL WordPress catalog to see your website statistics.', 'wp-site-stats' ); ?></p>
-		<p><a href="<?php echo esc_url( admin_url( 'options-general.php?page=wp-site-stats-settings' ) ); ?>"><?php esc_html_e( 'Go to TADL Site Stats settings', 'wp-site-stats' ); ?></a></p>
+		<p><a href="<?php echo esc_url( settings_url() ); ?>"><?php esc_html_e( 'Go to TADL Site Stats settings', 'wp-site-stats' ); ?></a></p>
 		<?php
 		return;
 	}
