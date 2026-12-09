@@ -139,7 +139,9 @@ function update_widget_schedule( $old_settings, $new_settings ): void {
 
 function reschedule_widget_refresh(): void {
 	clear_widget_refresh();
-	schedule_widget_refresh();
+	if ( reporting_is_configured() ) {
+		schedule_widget_refresh();
+	}
 }
 
 add_action( 'update_option_' . SETTINGS_OPTION, __NAMESPACE__ . '\\update_widget_schedule', 10, 2 );

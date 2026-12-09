@@ -38,7 +38,7 @@ function add_reports_widget(): void {
 }
 
 function schedule_widget_refresh(): void {
-	if ( reporting_is_configured() && ! wp_next_scheduled( WIDGET_REFRESH_HOOK ) ) {
+	if ( ! wp_next_scheduled( WIDGET_REFRESH_HOOK ) ) {
 		wp_schedule_event( intdiv( time(), MINUTE_IN_SECONDS ) * MINUTE_IN_SECONDS, 'hourly', WIDGET_REFRESH_HOOK );
 	}
 }
@@ -437,6 +437,25 @@ function render_report_table( string $heading, string $label, string $metric, ar
 	<?php
 }
 
+/** @return array<string, array|null> */
+function read_widget_reports( array $config, array $periods ): array {
+	$keys = array();
+	$options = array();
+	foreach ( $periods as $name => $period ) {
+		$key = report_cache_key( $config, 'totals', $period['start'], $period['end'] );
+		$keys[ $name ] = $key;
+		$options[] = '_transient_' . $key;
+		$options[] = '_transient_timeout_' . $key;
+	}
+
+	// Batch database-backed transients and let get_transient() enforce expiration and filters.
+	if ( ! wp_using_ext_object_cache() && ! wp_installing() ) {
+		wp_prime_option_caches( $options );
+	}
+
+	return array_map( __NAMESPACE__ . '\\read_cached_report', $keys );
+}
+
 function render_reports_widget(): void {
 	if ( ! can_view_reports() ) {
 		return;
@@ -447,8 +466,10 @@ function render_reports_widget(): void {
 	}
 
 	schedule_widget_refresh();
-	$timezone  = reporting_timezone();
-	$periods   = report_periods( $timezone );
+	$config = analytics_config();
+	$timezone = is_wp_error( $config ) ? wp_timezone() : reporting_timezone( $config );
+	$periods = report_periods( $timezone );
+	$reports = is_wp_error( $config ) ? array() : read_widget_reports( $config, $periods );
 	$refresh_times = array();
 	$estimated     = false;
 	?>
@@ -459,8 +480,8 @@ function render_reports_widget(): void {
 			<tbody>
 				<?php foreach ( $periods as $key => $period ) : ?>
 					<?php
-					$report = get_report( $period['start'], $period['end'], false );
-					if ( ! is_wp_error( $report ) ) {
+					$report = $reports[ $key ] ?? null;
+					if ( $report ) {
 						$refresh_times[] = $report['fetched_at'];
 						$estimated       = $estimated || $report['sampled'] || $report['thresholded'];
 					}
@@ -470,7 +491,7 @@ function render_reports_widget(): void {
 							<small><?php render_report_range( $period['start'], $period['end'] ); ?></small>
 						</th>
 						<td class="site-stats-number">
-							<?php if ( is_wp_error( $report ) ) : ?>
+							<?php if ( ! $report ) : ?>
 								<span aria-hidden="true">&mdash;</span><span class="screen-reader-text"><?php esc_html_e( 'Unavailable', 'wp-site-stats' ); ?></span>
 							<?php else : ?>
 								<?php echo esc_html( number_format_i18n( $report['sessions'] ) ); ?>

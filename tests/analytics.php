@@ -14,6 +14,7 @@ namespace {
 	use function TADL\SiteStats\get_breakdowns;
 	use function TADL\SiteStats\get_report;
 	use function TADL\SiteStats\get_trend;
+	use function TADL\SiteStats\read_widget_reports;
 	use function TADL\SiteStats\reporting_timezone;
 	use function TADL\SiteStats\test_connection;
 
@@ -40,6 +41,20 @@ namespace {
 
 	function __( string $message, string $domain ): string {
 		return $message;
+	}
+
+	function add_action(): void {}
+
+	function wp_installing(): bool {
+		return false;
+	}
+
+	function wp_using_ext_object_cache(): bool {
+		return ! empty( $GLOBALS['external_cache'] );
+	}
+
+	function wp_prime_option_caches( array $options ): void {
+		$GLOBALS['primed_options'][] = $options;
 	}
 
 	function is_wp_error( $value ): bool {
@@ -191,6 +206,7 @@ namespace {
 
 	require dirname( __DIR__ ) . '/includes/catalog.php';
 	require dirname( __DIR__ ) . '/includes/analytics.php';
+	require dirname( __DIR__ ) . '/includes/reporting.php';
 
 	$GLOBALS['clock'] = time();
 	$GLOBALS['settings'] = array( 'property_id' => '123', 'stream_id' => '456' );
@@ -331,12 +347,26 @@ namespace {
 	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', array(), 503 );
 	$stale = get_report( '2024-07-01', '2025-06-30' );
 	check( $stale['stale'] && $totals['fetched_at'] === $stale['fetched_at'], 'Keep the last good report during a temporary catalog outage.' );
+	$periods = array(
+		'last-month' => array( 'start' => '2025-06-01', 'end' => '2025-06-30' ),
+		'last-year'  => array( 'start' => '2024-07-01', 'end' => '2025-06-30' ),
+	);
+	$config = TADL\SiteStats\analytics_config();
+	$widget_totals = array( 'last-month' => null, 'last-year' => $stale );
+	check( $widget_totals === read_widget_reports( $config, $periods ), 'Keep a stale total and leave a cache miss pending without HTTP.' );
+	check( 1 === count( $GLOBALS['primed_options'] ) && 4 === count( $GLOBALS['primed_options'][0] ), 'Prime the two widget transients and their timeouts in one batch.' );
+	$GLOBALS['external_cache'] = true;
+	check( $widget_totals === read_widget_reports( $config, $periods ), 'Read totals through the configured persistent object cache.' );
+	check( 1 === count( $GLOBALS['primed_options'] ), 'Skip option priming for persistent object caches.' );
+	unset( $GLOBALS['external_cache'] );
+
 	$GLOBALS['clock'] += TADL\SiteStats\REPORT_RETRY_DELAY + 1;
 	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', array(), 401 );
 	check_error( get_report( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_catalog_access' );
 
 	$GLOBALS['options'][ $option ]['key'] = 'wpss_' . str_repeat( 'Z', 43 );
 	check_error( get_report( '2024-07-01', '2025-06-30', false ), 'tadl_site_stats_cache_miss' );
+	check( array( 'last-month' => null, 'last-year' => null ) === read_widget_reports( TADL\SiteStats\analytics_config(), $periods ), 'A replacement key cannot read the previous widget totals.' );
 	check( 'UTC' === reporting_timezone()->getName(), 'A replacement key cannot read the previous connection cache or timezone.' );
 	check( ! $GLOBALS['requests'], 'Consumed all expected catalog requests.' );
 	echo "Catalog reporting checks passed.\n";

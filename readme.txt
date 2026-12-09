@@ -2,7 +2,7 @@
 Requires at least: 6.5
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 0.2.6
+Stable tag: 0.2.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,6 +17,9 @@ time, top pages, and traffic sources from an existing GA4 property.
 For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/tadl-site-stats.
 
 == Changelog ==
+
+= 0.2.7 =
+* Read cached dashboard totals in fewer database queries and validate the reporting connection once per widget render.
 
 = 0.2.6 =
 * Use TADL slugs in the reports and settings URLs and redirect older bookmarks.

@@ -101,8 +101,8 @@ function get_trend( string $start, string $end ) {
 	);
 }
 
-function reporting_timezone(): \DateTimeZone {
-	$config = analytics_config();
+function reporting_timezone( ?array $config = null ): \DateTimeZone {
+	$config = $config ?? analytics_config();
 	if ( ! is_wp_error( $config ) ) {
 		$known = google_timezone( get_transient( report_cache_key( $config, 'timezone' ) ) );
 		if ( $known ) {
@@ -600,6 +600,16 @@ function report_cache_key( array $config, string $resource, string $start = '', 
 	return 'tadl_site_stats_' . $resource . '_' . hash( 'sha256', implode( ':', array_merge( $identity, array( $start, $end ) ) ) );
 }
 
+function read_cached_report( string $key ): ?array {
+	$cached = get_transient( $key );
+	if ( ! is_array( $cached ) || ! isset( $cached['fetched_at'] ) ) {
+		return null;
+	}
+
+	$cached['stale'] = $cached['fetched_at'] + REPORT_FRESH_FOR <= time();
+	return $cached;
+}
+
 /** @return array|\WP_Error */
 function cached_report( string $resource, string $start, string $end, bool $allow_fetch, callable $fetch ) {
 	$config = analytics_config();
@@ -608,13 +618,9 @@ function cached_report( string $resource, string $start, string $end, bool $allo
 	}
 
 	$key = report_cache_key( $config, $resource, $start, $end );
-	$cached = get_transient( $key );
-	$has_cache = is_array( $cached ) && isset( $cached['fetched_at'] );
-	if ( $has_cache ) {
-		$cached['stale'] = $cached['fetched_at'] + REPORT_FRESH_FOR <= time();
-		if ( ! $cached['stale'] || ! $allow_fetch ) {
-			return $cached;
-		}
+	$cached = read_cached_report( $key );
+	if ( $cached && ( ! $cached['stale'] || ! $allow_fetch ) ) {
+		return $cached;
 	}
 
 	if ( ! $allow_fetch ) {
@@ -623,14 +629,14 @@ function cached_report( string $resource, string $start, string $end, bool $allo
 
 	$retry = report_cache_key( $config, 'retry' );
 	if ( get_transient( $retry ) ) {
-		return $has_cache ? $cached : ( isset( $config['catalog'] ) ? unavailable_catalog_response() : unavailable_google_response() );
+		return $cached ?? ( isset( $config['catalog'] ) ? unavailable_catalog_response() : unavailable_google_response() );
 	}
 
 	$result = $fetch( $config );
 	if ( is_wp_error( $result ) ) {
 		if ( true === $result->get_error_data() ) {
 			set_transient( $retry, 1, REPORT_RETRY_DELAY );
-			if ( $has_cache ) {
+			if ( $cached ) {
 				return $cached;
 			}
 		}
