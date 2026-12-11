@@ -12,6 +12,7 @@ add_action( 'admin_menu', __NAMESPACE__ . '\\redirect_legacy_pages' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_reports_styles' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\add_reports_widget' );
 add_action( WIDGET_REFRESH_HOOK, __NAMESPACE__ . '\\refresh_widget_reports' );
+add_action( 'wp_ajax_tadl_site_stats_panel', __NAMESPACE__ . '\\load_report_panel' );
 
 function add_reports_page(): void {
 	if ( can_view_reports() ) {
@@ -211,7 +212,7 @@ function render_report_content(): void {
 		$error = validate_report_range( $start, $end, $today->format( 'Y-m-d' ) );
 	}
 
-	$explore = '1' === report_query_value( 'explore' );
+	$explore = in_array( report_query_value( 'explore' ), array( '1', 'trend', 'breakdowns' ), true );
 	render_report_filters( $periods, $custom ? '' : $preset, $start, $end, $today->format( 'Y-m-d' ), $explore );
 
 	if ( '' !== $error ) {
@@ -316,31 +317,63 @@ function render_report_warnings( array $report, bool $recent = false ): void {
 }
 
 function render_report_explore( string $start, string $end, bool $explore ): void {
+	$panel = report_query_value( 'explore' );
 	?>
 	<section id="site-stats-explore" class="site-stats-explore" aria-labelledby="site-stats-explore-heading">
 		<h2 id="site-stats-explore-heading"><?php esc_html_e( 'Explore', 'wp-site-stats' ); ?></h2>
 		<?php if ( ! $explore ) : ?>
 			<a class="button" href="<?php echo esc_url( report_url( array( 'start' => $start, 'end' => $end, 'explore' => '1' ) ) . '#site-stats-explore' ); ?>"><?php esc_html_e( 'Show trends, top pages and traffic sources', 'wp-site-stats' ); ?></a>
 		<?php else : ?>
-			<?php $trend = get_trend( $start, $end ); ?>
-			<?php if ( is_wp_error( $trend ) ) : ?>
-				<?php render_report_error( $trend->get_error_message() ); ?>
-			<?php else : ?>
-				<?php render_visit_trend( $trend ); ?>
+			<?php if ( '1' === $panel ) : ?>
+				<?php wp_enqueue_script( 'tadl-site-stats-explore', plugins_url( 'assets/explore.js', PLUGIN_FILE ), array(), VERSION, true ); ?>
 			<?php endif; ?>
-			<?php $details = get_breakdowns( $start, $end ); ?>
-			<?php if ( is_wp_error( $details ) ) : ?>
-				<?php render_report_error( $details->get_error_message() ); ?>
-			<?php else : ?>
-				<?php render_report_warnings( $details ); ?>
-				<div class="site-stats-breakdowns">
-					<?php render_report_breakdown( __( 'Top pages', 'wp-site-stats' ), __( 'Page path', 'wp-site-stats' ), __( 'Page views', 'wp-site-stats' ), $details['pages'] ); ?>
-					<?php render_report_breakdown( __( 'Traffic sources', 'wp-site-stats' ), __( 'Channel', 'wp-site-stats' ), __( 'Visits', 'wp-site-stats' ), $details['channels'], true ); ?>
-				</div>
-			<?php endif; ?>
+			<?php foreach ( array( 'trend' => __( 'Show trends', 'wp-site-stats' ), 'breakdowns' => __( 'Show top pages and traffic sources', 'wp-site-stats' ) ) as $name => $label ) : ?>
+				<?php if ( $name === $panel ) : ?>
+					<?php render_report_panel( $name, $start, $end ); ?>
+				<?php else : ?>
+					<div class="site-stats-panel-loader" aria-live="polite" data-nonce="<?php echo esc_attr( wp_create_nonce( 'tadl_site_stats_panel' ) ); ?>">
+						<p hidden><?php esc_html_e( 'Loading report…', 'wp-site-stats' ); ?></p>
+						<a class="button" href="<?php echo esc_url( report_url( array( 'start' => $start, 'end' => $end, 'explore' => $name ) ) . '#site-stats-explore' ); ?>"><?php echo esc_html( $label ); ?></a>
+					</div>
+				<?php endif; ?>
+			<?php endforeach; ?>
 		<?php endif; ?>
 	</section>
 	<?php
+}
+
+function load_report_panel(): void {
+	check_ajax_referer( 'tadl_site_stats_panel', 'nonce' );
+	if ( ! can_view_reports() || ! reporting_is_configured() ) {
+		wp_send_json_error( null, 403 );
+	}
+	$start = report_query_value( 'start' );
+	$end = report_query_value( 'end' );
+	$panel = report_query_value( 'explore' );
+	$today = new \DateTimeImmutable( 'today', reporting_timezone() );
+	if ( ! in_array( $panel, array( 'trend', 'breakdowns' ), true ) || '' !== validate_report_range( $start, $end, $today->format( 'Y-m-d' ) ) ) {
+		wp_send_json_error( null, 400 );
+	}
+	ob_start();
+	render_report_panel( $panel, $start, $end );
+	wp_send_json_success( array( 'html' => ob_get_clean(), 'rejected' => catalog_rejected( get_catalog_connection() ) ) );
+}
+
+function render_report_panel( string $panel, string $start, string $end ): void {
+	$details = 'trend' === $panel ? get_trend( $start, $end ) : get_breakdowns( $start, $end );
+	if ( is_wp_error( $details ) ) {
+		render_report_error( $details->get_error_message() );
+	} elseif ( 'trend' === $panel ) {
+		render_visit_trend( $details );
+	} else {
+		render_report_warnings( $details );
+		?>
+		<div class="site-stats-breakdowns">
+			<?php render_report_breakdown( __( 'Top pages', 'wp-site-stats' ), __( 'Page path', 'wp-site-stats' ), __( 'Page views', 'wp-site-stats' ), $details['pages'] ); ?>
+			<?php render_report_breakdown( __( 'Traffic sources', 'wp-site-stats' ), __( 'Channel', 'wp-site-stats' ), __( 'Visits', 'wp-site-stats' ), $details['channels'], true ); ?>
+		</div>
+		<?php
+	}
 }
 
 function render_visit_trend( array $trend ): void {
@@ -439,6 +472,9 @@ function render_report_table( string $heading, string $label, string $metric, ar
 
 /** @return array<string, array|null> */
 function read_widget_reports( array $config, array $periods ): array {
+	if ( catalog_rejected( $config['catalog'] ?? array() ) ) {
+		return array_fill_keys( array_keys( $periods ), null );
+	}
 	$keys = array();
 	$options = array();
 	foreach ( $periods as $name => $period ) {
@@ -467,6 +503,10 @@ function render_reports_widget(): void {
 
 	schedule_widget_refresh();
 	$config = analytics_config();
+	if ( ! is_wp_error( $config ) && catalog_rejected( $config['catalog'] ?? array() ) ) {
+		render_report_error( catalog_access_error()->get_error_message() );
+		return;
+	}
 	$timezone = is_wp_error( $config ) ? wp_timezone() : reporting_timezone( $config );
 	$periods = report_periods( $timezone );
 	$reports = is_wp_error( $config ) ? array() : read_widget_reports( $config, $periods );

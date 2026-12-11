@@ -5,6 +5,7 @@ namespace TADL\SiteStats;
 defined( 'ABSPATH' ) || exit;
 
 const CATALOG_CONNECTION_OPTION = 'wp_site_stats_catalog_connection';
+const CATALOG_REJECTION_OPTION = 'tadl_site_stats_rejected_connection';
 const CATALOG_REPORTS_URL = 'https://wordpress.tools.tadl.org/site-stats/v1/reports';
 const CATALOG_SETTINGS_URL = 'https://wordpress.tools.tadl.org/admin/site-stats';
 const CATALOG_REPORT_TIMEOUT = 35;
@@ -16,6 +17,15 @@ function get_catalog_connection(): array {
 
 function valid_catalog_key( string $key ): bool {
 	return 1 === preg_match( '/\Awpss_[A-Za-z0-9_-]{43}\z/', $key );
+}
+
+function catalog_rejected( array $connection ): bool {
+	return is_string( $connection['key'] ?? null ) &&
+		hash( 'sha256', $connection['key'] ) === get_option( CATALOG_REJECTION_OPTION );
+}
+
+function catalog_access_error(): \WP_Error {
+	return new \WP_Error( 'tadl_site_stats_catalog_access', __( 'The catalog rejected this connection. Ask a site administrator to test the saved connection or replace the key in TADL Site Stats settings.', 'wp-site-stats' ) );
 }
 
 function site_hostname(): string {
@@ -70,7 +80,9 @@ function request_catalog_report( array $connection, string $report, string $star
 
 	$status = (int) wp_remote_retrieve_response_code( $response );
 	if ( 401 === $status || 403 === $status ) {
-		return new \WP_Error( 'tadl_site_stats_catalog_access', __( 'The catalog did not accept this site connection. Check the site hostname and connection key in the TADL WordPress catalog.', 'wp-site-stats' ) );
+		// Cache eviction must never re-enable reports after a definitive denial.
+		update_option( CATALOG_REJECTION_OPTION, hash( 'sha256', $connection['key'] ), false );
+		return catalog_access_error();
 	}
 	if ( 429 === $status || $status >= 500 ) {
 		return unavailable_catalog_response();

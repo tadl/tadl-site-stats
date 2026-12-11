@@ -69,6 +69,32 @@ namespace {
 		return $GLOBALS['options'][ $name ] ?? $default;
 	}
 
+	function update_option( string $name, $value, bool $autoload ): void {
+		check( ! $autoload, 'Keep connection status out of autoload.' );
+		$GLOBALS['options'][ $name ] = $value;
+	}
+
+	function delete_option( string $name ): void {
+		unset( $GLOBALS['options'][ $name ] );
+	}
+
+	final class WP_Upgrader {
+		public static $locks = array();
+
+		public static function create_lock( string $name, int $timeout ): bool {
+			check( $timeout > TADL\SiteStats\CATALOG_REPORT_TIMEOUT, 'Locks must outlast the request timeout.' );
+			if ( isset( self::$locks[ $name ] ) ) {
+				return false;
+			}
+			self::$locks[ $name ] = true;
+			return true;
+		}
+
+		public static function release_lock( string $name ): void {
+			unset( self::$locks[ $name ] );
+		}
+	}
+
 	function home_url(): string {
 		return $GLOBALS['home_url'];
 	}
@@ -315,6 +341,10 @@ namespace {
 	check( array( 'timezone' => 'America/Detroit' ) === test_connection(), 'Save the catalog property time zone without a service account.' );
 
 	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', $totals_data );
+	$lock = TADL\SiteStats\report_cache_key( TADL\SiteStats\analytics_config(), 'totals', '2024-07-01', '2025-06-30' );
+	WP_Upgrader::create_lock( $lock, 120 );
+	check_error( get_report( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_refreshing' );
+	WP_Upgrader::release_lock( $lock );
 	$totals = get_report( '2024-07-01', '2025-06-30' );
 	check( 601 === $totals['visitors'] && 701 === $totals['sessions'] && 801 === $totals['views'], 'Return the catalog annual metrics without forwarding any property selection.' );
 	check( $totals === get_report( '2024-07-01', '2025-06-30', false ), 'Serve a catalog report from its cache.' );
@@ -362,6 +392,19 @@ namespace {
 
 	$GLOBALS['clock'] += TADL\SiteStats\REPORT_RETRY_DELAY + 1;
 	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', '2024-07-01', '2025-06-30', array(), 401 );
+	check_error( get_report( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_catalog_access' );
+	check( ! WP_Upgrader::$locks, 'Release outstanding report locks on errors and success.' );
+	check( array( 'last-month' => null, 'last-year' => null ) === read_widget_reports( $config, $periods ), 'Suppress the rejected connection before replacing its key.' );
+	check_error( get_report( '2024-07-01', '2025-06-30', false ), 'tadl_site_stats_catalog_access' );
+	check_error( get_breakdowns( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_catalog_access' );
+	check( 'UTC' === reporting_timezone()->getName(), 'Do not use the rejected property time zone.' );
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', 'yesterday', 'yesterday', array(), 503 );
+	check_error( test_connection(), 'tadl_site_stats_catalog_unavailable' );
+	check_error( get_report( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_catalog_access' );
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', 'yesterday', 'yesterday', $totals_data );
+	check( ! is_wp_error( test_connection() ) && $widget_totals === read_widget_reports( $config, $periods ), 'Successful revalidation restores the widget.' );
+	$GLOBALS['requests'][] = catalog_request( $catalog_key, 'totals', 'yesterday', 'yesterday', array(), 403 );
+	check_error( test_connection(), 'tadl_site_stats_catalog_access' );
 	check_error( get_report( '2024-07-01', '2025-06-30' ), 'tadl_site_stats_catalog_access' );
 
 	$GLOBALS['options'][ $option ]['key'] = 'wpss_' . str_repeat( 'Z', 43 );

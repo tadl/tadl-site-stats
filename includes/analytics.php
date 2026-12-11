@@ -103,7 +103,7 @@ function get_trend( string $start, string $end ) {
 
 function reporting_timezone( ?array $config = null ): \DateTimeZone {
 	$config = $config ?? analytics_config();
-	if ( ! is_wp_error( $config ) ) {
+	if ( ! is_wp_error( $config ) && ! catalog_rejected( $config['catalog'] ?? array() ) ) {
 		$known = google_timezone( get_transient( report_cache_key( $config, 'timezone' ) ) );
 		if ( $known ) {
 			return $known;
@@ -124,6 +124,9 @@ function test_connection() {
 		return $report;
 	}
 	delete_transient( report_cache_key( $config, 'retry' ) );
+	if ( catalog_rejected( $config['catalog'] ?? array() ) ) {
+		delete_option( CATALOG_REJECTION_OPTION );
+	}
 	return array( 'timezone' => $report['timezone'] );
 }
 
@@ -616,6 +619,9 @@ function cached_report( string $resource, string $start, string $end, bool $allo
 	if ( is_wp_error( $config ) ) {
 		return $config;
 	}
+	if ( catalog_rejected( $config['catalog'] ?? array() ) ) {
+		return catalog_access_error();
+	}
 
 	$key = report_cache_key( $config, $resource, $start, $end );
 	$cached = read_cached_report( $key );
@@ -632,19 +638,31 @@ function cached_report( string $resource, string $start, string $end, bool $allo
 		return $cached ?? ( isset( $config['catalog'] ) ? unavailable_catalog_response() : unavailable_google_response() );
 	}
 
-	$result = $fetch( $config );
-	if ( is_wp_error( $result ) ) {
-		if ( true === $result->get_error_data() ) {
-			set_transient( $retry, 1, REPORT_RETRY_DELAY );
-			if ( $cached ) {
-				return $cached;
-			}
-		}
-		return $result;
+	// Use WordPress's cross-worker database lock for cache misses only. A
+	// crashed worker's lock expires well beyond the catalog request timeout.
+	if ( ! class_exists( '\WP_Upgrader' ) ) {
+		require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
 	}
+	if ( ! \WP_Upgrader::create_lock( $key, 2 * MINUTE_IN_SECONDS ) ) {
+		return $cached ?? new \WP_Error( 'tadl_site_stats_refreshing', __( 'This report is already refreshing. Try again shortly.', 'wp-site-stats' ) );
+	}
+	try {
+		$result = $fetch( $config );
+		if ( is_wp_error( $result ) ) {
+			if ( true === $result->get_error_data() ) {
+				set_transient( $retry, 1, REPORT_RETRY_DELAY );
+				if ( $cached ) {
+					return $cached;
+				}
+			}
+			return $result;
+		}
 
-	$result['fetched_at'] = time();
-	$result['stale'] = false;
-	set_transient( $key, $result, REPORT_KEEP_FOR );
-	return $result;
+		$result['fetched_at'] = time();
+		$result['stale'] = false;
+		set_transient( $key, $result, REPORT_KEEP_FOR );
+		return $result;
+	} finally {
+		\WP_Upgrader::release_lock( $key );
+	}
 }

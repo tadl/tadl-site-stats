@@ -10,6 +10,10 @@ The **Last week**, **Last month**, and **Last year** shortcuts use the prior com
 
 ## Install and connect a property
 
+Explore loads charts and breakdowns separately after totals. Without JavaScript, use the individual report links. If a refresh is in progress, you can read the last saved result or retry shortly.
+
+If the catalog rejects the saved key, reports and widget totals stay hidden. An administrator can use **Test saved connection** to confirm restored access or save a replacement key. Temporary outages still allow the last saved report.
+
 Install and activate [TADL Site Versions](https://wordpress.tools.tadl.org/plugins/tadl-site-versions) before activating TADL Site Stats. This release requires WordPress 6.5 or later.
 
 1. Download the [TADL Site Stats ZIP](https://wordpress.tools.tadl.org/plugins/tadl-site-stats). In WordPress, choose **Plugins → Add New Plugin → Upload Plugin**, install the ZIP, and activate it.
@@ -29,7 +33,7 @@ Reporting works with the Google tag already on your site. Use one tag placement 
 1. To place the tag with this plugin, enter your **G-** measurement ID from **Admin → Data streams** under **Settings → TADL Site Stats → Google tag**. **Require opt-in statistics consent** needs a compatible consent banner using the [WordPress Consent API](https://wordpress.org/plugins/wp-consent-api/) in opt-in mode.
 2. Turn off any other placement of that tag and choose **Place the Google tag on this site**. Clear full-page caches and verify that an eligible signed-out page load sends one page view to the expected measurement ID. When opt-in is required, verify that a visitor who declines statistics consent sends none. [Google's tag verification guide](https://support.google.com/analytics/answer/10201247)
 
-The plugin records signed-out visits on the saved production hostname. A domain change requires turning placement off and back on after reviewing the new hostname. Leave tag placement off on staging.
+The plugin automatically clears TADL Page Cache when you change the tracking settings. Clear any additional full-page caches separately. The plugin records signed-out visits on the saved production hostname. A domain change requires turning placement off and back on after reviewing the new hostname. Leave tag placement off on staging.
 
 ## Updates
 

@@ -128,7 +128,15 @@ add_action(
 	}
 );
 
-function update_widget_schedule( $old_settings, $new_settings ): void {
+function settings_changed( $old_settings, $new_settings ): void {
+	foreach ( array( 'tracking_enabled', 'measurement_id', 'tracking_host', 'tracking_consent' ) as $field ) {
+		$default = default_settings()[ $field ];
+		if ( ( $old_settings[ $field ] ?? $default ) !== ( $new_settings[ $field ] ?? $default ) ) {
+			do_action( 'tadl_page_cache_purge' );
+			break;
+		}
+	}
+
 	if ( ( $old_settings['property_id'] ?? '' ) === ( $new_settings['property_id'] ?? '' )
 		&& ( $old_settings['stream_id'] ?? '' ) === ( $new_settings['stream_id'] ?? '' ) ) {
 		return;
@@ -144,11 +152,14 @@ function reschedule_widget_refresh(): void {
 	}
 }
 
-add_action( 'update_option_' . SETTINGS_OPTION, __NAMESPACE__ . '\\update_widget_schedule', 10, 2 );
+add_action( 'update_option_' . SETTINGS_OPTION, __NAMESPACE__ . '\\settings_changed', 10, 2 );
+add_action( 'delete_option_' . SETTINGS_OPTION, static function (): void {
+	do_action( 'tadl_page_cache_purge' );
+} );
 add_action(
 	'add_option_' . SETTINGS_OPTION,
 	static function ( string $option, array $settings ): void {
-		update_widget_schedule( array(), $settings );
+		settings_changed( array(), $settings );
 	},
 	10,
 	2
@@ -209,6 +220,9 @@ add_action(
 			if ( ! update_option( CATALOG_CONNECTION_OPTION, $connection, false ) ) {
 				finish_connection_action( false, __( 'WordPress could not save the catalog connection key.', 'wp-site-stats' ) );
 			}
+			if ( ! catalog_rejected( $connection ) ) {
+				delete_option( CATALOG_REJECTION_OPTION );
+			}
 			reschedule_widget_refresh();
 		}
 		finish_connection_action( true, __( 'Catalog connection saved. Test the saved connection to verify access.', 'wp-site-stats' ) );
@@ -247,6 +261,9 @@ function render_reporting_connection( array $connection ): void {
 	$host = $connection['host'] ?? '';
 	?>
 	<h2><?php esc_html_e( 'Reporting connection', 'wp-site-stats' ); ?></h2>
+	<?php if ( catalog_rejected( $connection ) ) : ?>
+		<?php render_report_error( catalog_access_error()->get_error_message() ); ?>
+	<?php endif; ?>
 	<p>
 		<?php esc_html_e( 'Copy the connection key for this site from the TADL WordPress catalog.', 'wp-site-stats' ); ?>
 		<a href="<?php echo esc_url( CATALOG_SETTINGS_URL ); ?>"><?php esc_html_e( 'Open Site Stats in the catalog', 'wp-site-stats' ); ?></a>
