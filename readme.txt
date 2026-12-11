@@ -22,6 +22,7 @@ For setup and instructions, visit https://wordpress.tools.tadl.org/plugins/tadl-
 * Clear TADL Page Cache when tag placement, consent or tracking identity changes.
 * Hide cached reports after a rejected catalog key until the connection is restored.
 * Load Explore panels separately and share simultaneous refreshes of the same report.
+* Share catalog update checks and verify downloaded ZIPs against the published SHA-256 checksum.
 
 = 0.2.7 =
 * Read cached dashboard totals in fewer database queries and validate the reporting connection once per widget render.
